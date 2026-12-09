@@ -826,7 +826,7 @@ const THOUGHTS = {
   c3rafa: 'É o Coach Rafa! Preciso fazer o que ele manda.',
   c3end: 'Cantina, sete e cinquenta. O Marlow encontrou alguém lá.',
 };
-const THOUGHT_REC = new Set(['enter', 'note', 'davi', 'bang', 'atlas', 'route', 'recorder', 'diary', 'doors', 's_enter', 's_clip', 's_dark', 's_cab', 's_lantern', 's_fuse', 's_bia', 's_power', 's_time', 's_end']); // keys with a recorded file at audio/th_<key>.mp3
+const THOUGHT_REC = new Set(['enter', 'note', 'davi', 'bang', 'atlas', 'route', 'recorder', 'diary', 'doors', 's_enter', 's_clip', 's_dark', 's_cab', 's_lantern', 's_fuse', 's_bia', 's_power', 's_time', 's_end', 'c3gate', 'c3go', 'c3court', 'c3clip', 'c3water', 'c3key', 'c3locker', 'c3sheet', 'c3safe', 'c3rafa', 'c3end']); // keys with a recorded file at audio/th_<key>.mp3
 let thoughtT = 0;
 function showThought(text, ms) { const el = document.getElementById('thought'); el.innerHTML = `<span class="who">Você pensa</span>${esc(text)}`; el.classList.add('on'); clearTimeout(thoughtT); thoughtT = setTimeout(() => el.classList.remove('on'), ms); }
 const thinkQ = []; let thinking = false, thoughtEl = null;
@@ -3019,6 +3019,7 @@ Object.assign(WORDS, {
   knee:    { subject: 'Physical Education', pt: 'joelho',    def: 'The middle part of your leg, where it bends.', ex: 'My knee hurts.' },
   foot:    { subject: 'Physical Education', pt: 'pé',        def: 'The part at the end of your leg.', ex: 'Stand on one foot.' },
 });
+PE_WORDS.forEach(w => { addClip(WORDS[w].ex, 'c3_ex_' + w); addClip(w, 'c3_w_' + w); });
 {
   const svgI = inner => `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><rect width="64" height="64" fill="#eaf2ff"/>${inner}</svg>`;
   const C = '#52627f', O = '#f2772e';
@@ -3516,7 +3517,7 @@ function blowWhistle() {
   if (rafa.hits < 4) return toast('O Coach ainda não escuta o apito. Cumpra os comandos primeiro.', 'warn');
   if (RAFA.whistles <= 0) return toast('O apito falhou. Agora só cumprindo os comandos.', 'warn');
   if (RAFA.st === 'vuln' || RAFA.st === 'off') return;
-  RAFA.whistles--; RAFA.st = 'vuln'; RAFA.t = 4.5; SFX.sting(); speakEN('Stop!'); showCmd('STOP! · acerte agora', '#2fe38a'); if (S.words.whistle) markWord('whistle', 'applied');
+  RAFA.whistles--; RAFA.st = 'vuln'; RAFA.t = 4.5; SFX.sting(); ttsEN('Stop!'); showCmd('STOP! · acerte agora', '#2fe38a'); if (S.words.whistle) markWord('whistle', 'applied');
 }
 function tickRafa(dt, t, playing) {
   rafaMarks();
@@ -3570,7 +3571,7 @@ function tickCourt(dt, t, playing, running) {
   if (f.c3Open && !f.speakerOff) {
     GO.t -= dt;
     if (GO.t <= 0) { GO.on = !GO.on; GO.t = GO.on ? ({ easy: 3.0, medium: 3.2, hard: 3.4 }[DIFF]) : ({ easy: 4.6, medium: 3.8, hard: 3.2 }[DIFF]);
-      if (inWalk) { speakEN(GO.on ? 'Go!' : 'Stop!', 1); if (!f.t_c3go && GO.on) setTimeout(() => think('c3go'), 1500); } }
+      if (inWalk) { ttsEN(GO.on ? 'Go!' : 'Stop!', 1); if (!f.t_c3go && GO.on) setTimeout(() => think('c3go'), 1500); } }
     if (inWalk && (DIFF !== 'hard' || !ttsOK())) { goBannerOn = true; showCmd(DIFF === 'easy' ? (GO.on ? '▶ GO!' : '■ STOP!') : (GO.on ? 'GO!' : 'STOP!'), DIFF === 'easy' ? (GO.on ? '#2fe38a' : '#ff4a4a') : '#ffffff55', DIFF === 'easy' ? (GO.on ? '#2fe38a' : '#ff8a8a') : '#fff'); }
     else if (goBannerOn) { goBannerOn = false; hideCmd(); }
     if (GO.on && inWalk && !modalOpen) for (const w of walkers) {
