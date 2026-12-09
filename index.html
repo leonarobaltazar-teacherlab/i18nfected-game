@@ -3094,6 +3094,7 @@ const L3 = {
 };
 addClip(L3.play.easy.text + ' ' + L3.helena.replace('— Helena', ''), 'c3_sheet_easy'); // play sheet + Helena's note, read together
 addClip(L3.diary3.easy, 'c3_diary3_easy');
+addClip(L3.clip.easy, 'c3_clip_easy');
 const c3dyn = new THREE.Group(); scene.add(c3dyn);
 const inRoom = ch => roomOfCell(cellAt(player.pos.x, player.pos.z)) === ch;
 const rafaNeed = () => ({ easy: 14, medium: 16, hard: 18 }[DIFF]);
