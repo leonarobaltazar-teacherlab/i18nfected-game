@@ -675,11 +675,18 @@ const MAP = [
   '#qqqqqqqqqqqqqqRrrrrrr##',
   '#qqqqqqqqqqqqqq#rrrrrr##',
   '#qqqqqqqqqqqqqq#rrrrrr##',
+  '###+####################',
+  '#aaaaaaaaaaaaaa#########',
+  '#aaaaaaaaaaaaaa#########',
+  '#aaaaaaaaaaaaaa#########',
+  '#aaaaaaaaaaaaaa#########',
+  '#aaaaaaaaaaaaaa#########',
+  '#aaaaaaaaaaaaaa#########',
   '########################',
 ];
 const DOORS = '+XYZMGKR', LOCKS = 'XYZMGKR';
 const T = 2, WH = 3.2;
-const ROOM = { v: 'Vestíbulo da Mostra', e: 'Enfermaria · área segura', c: 'Cabine de preparação · área segura', b: 'Biblioteca', h: 'Corredor central', g: 'Galeria da Mostra', l: 'Sala 7 · professora Lina', w: 'Banheiro dos alunos', s: 'Ala de Ciências', o: 'Sala de Biologia', f: 'Estufa', m: 'Sala dos microscópios', y: 'Horta', p: 'Passagem coberta', q: 'Quadra', k: 'Vestiário', r: 'Sala de materiais' };
+const ROOM = { v: 'Vestíbulo da Mostra', e: 'Enfermaria · área segura', c: 'Cabine de preparação · área segura', b: 'Biblioteca', h: 'Corredor central', g: 'Galeria da Mostra', l: 'Sala 7 · professora Lina', w: 'Banheiro dos alunos', s: 'Ala de Ciências', o: 'Sala de Biologia', f: 'Estufa', m: 'Sala dos microscópios', y: 'Horta', p: 'Passagem coberta', q: 'Quadra', k: 'Vestiário', r: 'Sala de materiais', a: 'Academia' };
 const SAFE = new Set(['e', 'c']);
 const W = MAP[0].length, H = MAP.length;
 const cellAt = (x, z) => { const cx = Math.floor(x / T), cz = Math.floor(z / T); return (MAP[cz] || '')[cx] || '#'; };
@@ -987,6 +994,7 @@ const STYLE = {
   q: { floor: () => TEX.wood('#b07a3c'), wall: () => TEX.wall('#9fb0c8', '#1f3460', '#f2a33a'), shine: 70 },
   k: { floor: () => TEX.tiles('#9fc0cc', '#5f8794', 4), wall: () => TEX.wall('#b8ccd4', '#dbe8ee', '#2f6fd6', 'tile'), shine: 80 },
   r: { floor: () => TEX.concrete('#6a6f7a'), wall: () => TEX.wall('#8f8a7c', '#3a3a34', '#f2a33a'), shine: 20 },
+  a: { floor: () => TEX.tiles('#2c3038', '#1a1d24', 4), wall: () => TEX.wall('#c9ced6', '#22262e', '#f2772e'), shine: 35 },
 };
 const roomMats = {};
 for (const k in STYLE) roomMats[k] = {
@@ -1525,7 +1533,8 @@ function makeHuman(L) {
   hips.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.21 * s, 0.22 * s, 0.18, 14), pantsMat)));
   const legs = [-1, 1].map(sd => {
     const g = new THREE.Group(); g.position.set(0.11 * s * sd, -0.04, 0); hips.add(g);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.075 * s, legLen, 10), L.skirt ? skinMat : pantsMat); leg.position.y = -legLen / 2; g.add(leg);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.075 * s, legLen, 10), L.skirt || L.shorts ? skinMat : pantsMat); leg.position.y = -legLen / 2; g.add(leg);
+    if (L.shorts) { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.112 * s, 0.108 * s, legLen * 0.42, 10), pantsMat); sh.position.y = -legLen * 0.21; g.add(sh); }
     const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.15 * s, 0.1, 0.29 * s), shoeMat); shoe.position.set(0, -legLen + 0.01, -0.05); g.add(shoe);
     return g;
   });
@@ -2273,17 +2282,17 @@ function openNotebook(tab = 'words', back) {
   const on = (id, fn) => { const b = layer.querySelector(id); if (b) b.onclick = fn; };
   on('#it-notes', () => openNotes()); on('#it-diary', () => readDiary()); on('#it-diary2', () => readDiary2()); on('#it-rec', () => speakEN(LINES.recorder[DIFF], 0.85));
 }
-const MAPCOL = { v: '#1e3563', e: '#0f4a42', c: '#12594d', b: '#3b2d22', h: '#1a2c52', g: '#2a2f3a', l: '#203c66', w: '#1f4552', s: '#1c4038', o: '#2c4a30', f: '#1f5a44', m: '#2a3a52', y: '#2a4424', p: '#2c3340', q: '#5a3f22', k: '#1f4a5a', r: '#3a362c' };
-const ROOM_EN = { v: 'ENTRANCE HALL', e: 'INFIRMARY', c: 'PREP', b: 'LIBRARY', h: 'CORRIDOR', g: 'GALLERY', l: 'ROOM 7', w: 'RESTROOM', s: 'SCIENCE WING', o: 'BIOLOGY', f: 'GREENHOUSE', m: 'MICROSCOPES', y: 'GARDEN', p: 'WALKWAY', q: 'COURT', k: 'LOCKER ROOM', r: 'STORAGE' };
+const MAPCOL = { v: '#1e3563', e: '#0f4a42', c: '#12594d', b: '#3b2d22', h: '#1a2c52', g: '#2a2f3a', l: '#203c66', w: '#1f4552', s: '#1c4038', o: '#2c4a30', f: '#1f5a44', m: '#2a3a52', y: '#2a4424', p: '#2c3340', q: '#5a3f22', k: '#1f4a5a', r: '#3a362c', a: '#3a2a22' };
+const ROOM_EN = { v: 'ENTRANCE HALL', e: 'INFIRMARY', c: 'PREP', b: 'LIBRARY', h: 'CORRIDOR', g: 'GALLERY', l: 'ROOM 7', w: 'RESTROOM', s: 'SCIENCE WING', o: 'BIOLOGY', f: 'GREENHOUSE', m: 'MICROSCOPES', y: 'GARDEN', p: 'WALKWAY', q: 'COURT', k: 'LOCKER ROOM', r: 'STORAGE', a: 'GYM' };
 const ROOM_BOX = {};
-for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const ch = MAP[z][x]; if (!'vebhglwsofmypqkr'.includes(ch)) continue; const b = ROOM_BOX[ch] = ROOM_BOX[ch] || [x, z, x, z]; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); }
+for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const ch = MAP[z][x]; if (!'vebhglwsofmypqkra'.includes(ch)) continue; const b = ROOM_BOX[ch] = ROOM_BOX[ch] || [x, z, x, z]; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); }
 function cellSeen(x, z) {
   const ch = MAP[z][x]; if (ch === '#') return false;
   if (DOORS.includes(ch)) return [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dz]) => { const n = MAP[z + dz][x + dx]; return n !== '#' && !DOORS.includes(n) && S.seen[roomOfCell(n)]; });
   const r = roomOfCell(ch); return !!(S.seen[r] || (r === 'c' && S.seen.e));
 }
 function drawMap(ctx, cw, chh, full) {
-  const rows = full ? H : 16, z0 = full ? 0 : (player.pos.z > 55 ? H - 16 : player.pos.z > 31 ? 12 : 0);
+  const rows = full ? H : 16, z0 = full ? 0 : (player.pos.z > 84 ? H - 16 : player.pos.z > 55 ? 26 : player.pos.z > 31 ? 12 : 0);
   const cs = Math.min(cw / W, chh / rows), ox = (cw - cs * W) / 2, oy = (chh - cs * rows) / 2 - z0 * cs;
   ctx.clearRect(0, 0, cw, chh);
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
@@ -3029,7 +3038,8 @@ addInteract(vase, 'Olhar embaixo do vaso', () => readDiary2());
 
 /* ============================== CHAPTER 3 — Fora de jogo ============================== */
 // South of the garden: covered walkway (x 4–24, z 56–60), court (x 2–30, z 62–82), locker room (x 32–44, z 62–72), storage (x 32–44, z 74–82).
-const PE_WORDS = ['ball', 'net', 'goal', 'score', 'team', 'coach', 'court', 'whistle', 'bench', 'run', 'jump', 'throw', 'catch', 'stop', 'head', 'arm', 'hand', 'leg', 'knee', 'foot'];
+const PE_WORDS = ['ball', 'net', 'goal', 'score', 'team', 'coach', 'court', 'whistle', 'bench', 'run', 'jump', 'throw', 'catch', 'stop', 'head', 'arm', 'hand', 'leg', 'knee', 'foot', 'weight', 'lift', 'push', 'pull', 'stretch', 'mat', 'rope', 'towel'];
+const GYM_WORDS = ['weight', 'lift', 'push', 'pull', 'stretch', 'mat', 'rope', 'towel'];
 Object.assign(WORDS, {
   ball:    { subject: 'Physical Education', pt: 'bola',      def: 'A round object you throw, kick or catch in games.', ex: 'Kick the ball!' },
   net:     { subject: 'Physical Education', pt: 'rede',      def: 'The material with holes behind the goal.', ex: 'Look at the net.' },
@@ -3051,6 +3061,14 @@ Object.assign(WORDS, {
   leg:     { subject: 'Physical Education', pt: 'perna',     def: 'The long part of your body you stand on.', ex: 'My leg is strong.' },
   knee:    { subject: 'Physical Education', pt: 'joelho',    def: 'The middle part of your leg, where it bends.', ex: 'My knee hurts.' },
   foot:    { subject: 'Physical Education', pt: 'pé',        def: 'The part at the end of your leg.', ex: 'Stand on one foot.' },
+  weight:  { subject: 'Physical Education', pt: 'peso',      def: 'A heavy object you lift to get strong.', ex: 'This weight is heavy.' },
+  lift:    { subject: 'Physical Education', pt: 'levantar',  def: 'To move something up.', ex: 'Lift the weight!' },
+  push:    { subject: 'Physical Education', pt: 'empurrar',  def: 'To move something away from you.', ex: 'Push the door.' },
+  pull:    { subject: 'Physical Education', pt: 'puxar',     def: 'To move something to you.', ex: 'Pull the rope!' },
+  stretch: { subject: 'Physical Education', pt: 'alongar',   def: 'To make your arms and legs long before you train.', ex: 'Stretch your legs.' },
+  mat:     { subject: 'Physical Education', pt: 'colchonete', def: 'A soft thing on the floor for exercise.', ex: 'Sit on the mat.' },
+  rope:    { subject: 'Physical Education', pt: 'corda',     def: 'A long, strong line. You can jump over it.', ex: 'Jump the rope!' },
+  towel:   { subject: 'Physical Education', pt: 'toalha',    def: 'A soft cloth you use to dry your body.', ex: 'Take a towel.' },
 });
 PE_WORDS.forEach(w => { addClip(WORDS[w].ex, 'c3_ex_' + w); addClip(w, 'c3_w_' + w); });
 {
@@ -3080,6 +3098,14 @@ PE_WORDS.forEach(w => { addClip(WORDS[w].ex, 'c3_ex_' + w); addClip(w, 'c3_w_' +
     coach: svgI(`<circle cx="32" cy="20" r="8" fill="${C}"/><path d="M23 17c1-8 17-8 18 0l6 1v3H23z" fill="#d23b3b"/><path d="M18 56c0-16 6-24 14-24s14 8 14 24z" fill="${C}"/><path d="M28 34l4 12 4-12" stroke="#fff" stroke-width="2" fill="none"/><circle cx="32" cy="48" r="3.500" fill="#ffd36b"/>`),
     court: svgI(`<rect x="6" y="14" width="52" height="36" fill="#c98f4a" stroke="#fff" stroke-width="2.500"/><path d="M32 14v36" stroke="#fff" stroke-width="2.200"/><circle cx="32" cy="32" r="7" stroke="#fff" stroke-width="2.200" fill="none"/><path d="M6 24h8v16H6M58 24h-8v16h8" stroke="#fff" stroke-width="2.200" fill="none"/>`),
     whistle: svgI(`<circle cx="26" cy="38" r="14" fill="#ffd36b" stroke="#a9781c" stroke-width="2.500"/><path d="M26 24h28v10H38" fill="#ffd36b" stroke="#a9781c" stroke-width="2.500" stroke-linejoin="round"/><circle cx="26" cy="38" r="4.500" fill="#a9781c"/><path d="M14 20l-4-6M22 16l-1-7M8 28l-6-2" stroke="${C}" stroke-width="2.500" stroke-linecap="round"/>`),
+    weight: svgI(`<path d="M14 32h36" stroke="${C}" stroke-width="5" stroke-linecap="round"/><rect x="6" y="18" width="10" height="28" rx="3" fill="${O}"/><rect x="48" y="18" width="10" height="28" rx="3" fill="${O}"/><rect x="2" y="24" width="5" height="16" rx="2" fill="${C}"/><rect x="57" y="24" width="5" height="16" rx="2" fill="${C}"/>`),
+    lift: fig([32, 26], ['M32 33V46', 'M32 35 20 20', 'M32 35 44 20', 'M32 46 25 59', 'M32 46 39 59'], `<path d="M12 14h40" stroke="${C}" stroke-width="3.500" stroke-linecap="round"/><rect x="6" y="6" width="7" height="16" rx="2" fill="${O}"/><rect x="51" y="6" width="7" height="16" rx="2" fill="${O}"/><path d="M32 4V0M26 5l-2-3M38 5l2-3" stroke="#9fb3d8" stroke-width="2"/>`),
+    push: fig([20, 18], ['M21 25 24 42', 'M22 30 38 28', 'M22 32 38 34', 'M24 42 14 58', 'M24 42 30 58'], `<rect x="40" y="16" width="16" height="30" rx="2" fill="${O}"/><path d="M58 24h5M58 31h5M58 38h5" stroke="#9fb3d8" stroke-width="2.500" stroke-linecap="round"/><path d="M60 21l4 3-4 3" fill="none" stroke="#9fb3d8" stroke-width="2"/>`),
+    pull: fig([44, 18], ['M43 25 40 42', 'M42 30 28 28', 'M42 32 28 34', 'M40 42 50 58', 'M40 42 34 58'], `<path d="M4 31h24" stroke="${O}" stroke-width="4" stroke-linecap="round"/><path d="M8 20h10M14 16l5 4-5 4" fill="none" stroke="#9fb3d8" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M54 24h6M54 31h8M54 38h6" stroke="#9fb3d8" stroke-width="2.500" stroke-linecap="round"/>`),
+    stretch: fig([20, 30], ['M24 34 38 44', 'M26 34 50 30', 'M38 44 56 46', 'M38 44 54 50'], `<path d="M50 30l8 12" stroke="${O}" stroke-width="3" stroke-linecap="round"/><path d="M4 54h56" stroke="#b9c8e2" stroke-width="3"/>`),
+    mat: svgI(`<path d="M6 44 20 28h38L46 44z" fill="#3f7fd6" stroke="#1d4f8a" stroke-width="2.500" stroke-linejoin="round"/><path d="M6 44v5h40v-5" fill="#2a5fae" stroke="#1d4f8a" stroke-width="2.500" stroke-linejoin="round"/><path d="M46 49 58 33v-5" fill="none" stroke="#1d4f8a" stroke-width="2.500"/><circle cx="14" cy="20" r="6" fill="#3f7fd6" stroke="#1d4f8a" stroke-width="2.500"/><circle cx="14" cy="20" r="2" fill="#1d4f8a"/>`),
+    rope: svgI(`<path d="M14 12C2 40 16 58 32 58S62 40 50 12" fill="none" stroke="${O}" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 3"/><rect x="9" y="4" width="9" height="16" rx="4" fill="${C}" transform="rotate(-14 13 12)"/><rect x="46" y="4" width="9" height="16" rx="4" fill="${C}" transform="rotate(14 51 12)"/>`),
+    towel: svgI(`<path d="M8 12h48" stroke="${C}" stroke-width="4" stroke-linecap="round"/><path d="M16 12h32v38H16z" fill="#7fd6c4" stroke="#2f8f7c" stroke-width="2.500"/><path d="M16 40h32M16 45h32" stroke="#fff" stroke-width="2.500"/><path d="M20 50v6M26 50v6M32 50v6M38 50v6M44 50v6" stroke="#2f8f7c" stroke-width="2.200" stroke-linecap="round"/>`),
     bench: svgI(`<rect x="6" y="30" width="52" height="7" rx="2" fill="#a9703a"/><rect x="6" y="18" width="52" height="6" rx="2" fill="#a9703a"/><path d="M12 37v17M52 37v17M12 24v6M52 24v6" stroke="${C}" stroke-width="4.500" stroke-linecap="round"/><path d="M4 56h56" stroke="#b9c8e2" stroke-width="3"/>`),
   });
 }
@@ -3087,7 +3113,7 @@ const peCount = () => PE_WORDS.filter(w => ['registered', 'applied'].includes(S.
 const BANK3 = { easy: [], medium: [], hard: [] };
 PE_WORDS.forEach((w, i) => {
   const others = PE_WORDS.filter(x => x !== w), ex = WORDS[w].ex.toLowerCase();
-  const d = []; for (let k = 0; d.length < 2 && k < 19; k++) { const c = others[(i * 7 + 3 + k * 5) % 19]; if (!d.includes(c) && !new RegExp('\\b' + c + '\\b').test(ex)) d.push(c); }
+  const d = []; for (let k = 0; d.length < 2 && k < others.length; k++) { const c = others[(i * 7 + 3 + k * 5) % others.length]; if (!d.includes(c) && !new RegExp('\\b' + c + '\\b').test(ex)) d.push(c); }
   ['easy', 'medium', 'hard'].forEach(lv => { const L = lv[0];
     BANK3[lv].push({ id: `3${L}p${i}`, w: [w], type: 'pick', show: w, stem: 'What is this?', opts: [w, ...d], a: w, why: '' });
     if (lv !== 'easy' || i % 2 === 0) BANK3[lv].push({ id: `3${L}t${i}`, w: [w], type: 'type', show: w, stem: 'Write the word.', a: w, why: '' });
@@ -3095,6 +3121,7 @@ PE_WORDS.forEach((w, i) => {
   });
 });
 const L3 = {
+  gym: { easy: 'Push… pull… lift…', medium: 'One more… lift… one more…', hard: 'No pain… no gain… again…' },
   davi1: 'Você vai para a quadra? Eu jogo no time. Cuidado na passagem coberta: o som do treino ainda está ligado.',
   davi2: 'Minha mochila ficou com o Pedro, na biblioteca de Geografia.',
   davi3: 'A cantina fica no caminho do pátio. Cuidado, tem muita gente travada na fila.',
@@ -3130,11 +3157,11 @@ addClip(L3.diary3.easy, 'c3_diary3_easy');
 addClip(L3.clip.easy, 'c3_clip_easy');
 const c3dyn = new THREE.Group(); scene.add(c3dyn);
 const inRoom = ch => roomOfCell(cellAt(player.pos.x, player.pos.z)) === ch;
-const rafaNeed = () => ({ easy: 14, medium: 16, hard: 18 }[DIFF]);
+const rafaNeed = () => ({ easy: 22, medium: 24, hard: 26 }[DIFF]);
 
 /* ---- Lights (only on while the player is south of the garden) ---- */
 const courtLights = [[9, 67], [23, 67], [9, 77], [23, 77]].map(([x, z]) => { const p = new THREE.PointLight(0xfff1d0, 1.15, 22, 1.4); p.position.set(x, 5.6, z); p.visible = false; scene.add(p); return p; });
-const c3Lights = [[14, 58, 0xc8d4ff, 0.7, 12], [38, 67, 0xbfe6ff, 0.9, 11], [38, 78, 0xffe2b0, 0.9, 11]].map(([x, z, c, i, d]) => { const p = new THREE.PointLight(c, i, d, 1.6); p.position.set(x, WH - 0.4, z); p.visible = false; scene.add(p); return p; });
+const c3Lights = [[14, 58, 0xc8d4ff, 0.7, 12], [38, 67, 0xbfe6ff, 0.9, 11], [38, 78, 0xffe2b0, 0.9, 11], [7, 90, 0xfff0dc, 1.05, 13], [16, 90, 0xfff0dc, 1.05, 13], [25, 90, 0xfff0dc, 1.05, 13]].map(([x, z, c, i, d]) => { const p = new THREE.PointLight(c, i, d, 1.6); p.position.set(x, WH - 0.4, z); p.visible = false; scene.add(p); return p; });
 const floodMats = courtLights.map(() => new THREE.MeshBasicMaterial({ color: 0xfff1d0 }));
 courtLights.forEach((p, i) => { box(1.4, 0.18, 0.7, floodMats[i], p.position.x, 6.25, p.position.z, 0, c3dyn); });
 [[8, 58], [20, 58], [36, 65], [40, 69], [36, 77], [41, 79]].forEach(([x, z], i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.5), panelMat2); m.rotation.x = Math.PI / 2; m.rotation.z = i % 2 ? 0 : Math.PI / 2; m.position.set(x, WH - 0.01, z); scene.add(m); });
@@ -3197,7 +3224,7 @@ const clipBoard3 = box(0.3, 0.02, 0.4, M.paper, 15.7, 0.83, 63.1); clipBoard3.ro
 const refSign = plane(1.5, 0.42, new THREE.MeshBasicMaterial({ map: textTex(['REFEREE TABLE', 'whistle · bench'], 256, 90, '#1d2a44', '#fff', '#ffd36b') }), 18.3, 1.9, 62.03, 0);
 const ballPoster = poster(['BALL GAMES', 'ball · net · goal · score', '#c2551f', '#fff', (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(40, 120, 176, 110); g.strokeStyle = '#c2551f'; g.lineWidth = 6; g.strokeRect(64, 140, 128, 90); g.strokeStyle = '#9fb3d8'; g.lineWidth = 2; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(64 + i * 21.3, 140); g.lineTo(64 + i * 21.3, 230); g.stroke(); } g.fillStyle = '#f2772e'; g.beginPath(); g.arc(128, 208, 16, 0, 7); g.fill(); g.fillStyle = '#1d2a44'; g.font = '700 22px monospace'; g.textAlign = 'center'; g.fillText('2 : 1', 128, 262); }], 12.8, 1.7, 62.03, 0, 1.1, 1.5);
 const movePoster = poster(['MOVE YOUR BODY', 'run · jump · throw · catch', '#2f6fd6', '#fff', (g, w, h) => { g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineCap = 'round'; const man = (x, y, a) => { g.beginPath(); g.arc(x, y - 34, 11, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y - 22); g.lineTo(x, y + 10); g.moveTo(x, y - 14); g.lineTo(x - 18, y - 14 - a); g.moveTo(x, y - 14); g.lineTo(x + 18, y - 14 + a); g.moveTo(x, y + 10); g.lineTo(x - 12, y + 34); g.moveTo(x, y + 10); g.lineTo(x + 14, y + 30 - a); g.stroke(); }; man(72, 190, 14); man(184, 180, -22); }], 2.03, 1.7, 66.5, Math.PI / 2, 1.1, 1.5);
-const teamPoster = poster(['OUR TEAM', 'team · coach · court', '#2e6b3a', '#fff', (g, w, h) => { g.fillStyle = '#c98f4a'; g.fillRect(36, 120, 184, 110); g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(46, 130, 164, 90); g.beginPath(); g.moveTo(128, 130); g.lineTo(128, 220); g.stroke(); g.beginPath(); g.arc(128, 175, 20, 0, 7); g.stroke(); [[86, 160], [86, 196], [170, 160], [170, 196], [128, 248]].forEach(([x, y], i) => { g.fillStyle = i === 4 ? '#d23b3b' : '#1d2a44'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); }); }], 6.5, 1.7, 81.97, Math.PI, 1.1, 1.5);
+const teamPoster = poster(['OUR TEAM', 'team · coach · court', '#2e6b3a', '#fff', (g, w, h) => { g.fillStyle = '#c98f4a'; g.fillRect(36, 120, 184, 110); g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(46, 130, 164, 90); g.beginPath(); g.moveTo(128, 130); g.lineTo(128, 220); g.stroke(); g.beginPath(); g.arc(128, 175, 20, 0, 7); g.stroke(); [[86, 160], [86, 196], [170, 160], [170, 196], [128, 248]].forEach(([x, y], i) => { g.fillStyle = i === 4 ? '#d23b3b' : '#1d2a44'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); }); }], 4.3, 1.7, 81.97, Math.PI, 1.1, 1.5);
 const scoreBoard = box(0.2, 1.3, 3.2, new THREE.MeshLambertMaterial({ color: 0x10151f }), 29.85, 2.35, 72);
 const scoreFace = plane(3.0, 1.1, new THREE.MeshBasicMaterial({ map: textTex(['HOME  0 : 0  GUEST', 'SCOREBOARD'], 512, 180, '#0b0f17', '#ffd36b', '#ff6a4a') }), 29.74, 2.35, 72, -Math.PI / 2);
 const scoreGlow = glowSprite(0xffd36b, 2.2, 0.35); scoreGlow.position.set(29.4, 2.35, 72); scene.add(scoreGlow);
@@ -3257,6 +3284,88 @@ const safeBox = box(0.9, 1.1, 0.8, new THREE.MeshPhongMaterial({ color: 0x3a4458
 const safeGlow = glowSprite(0xf2a33a, 1.0, 0.5); safeGlow.position.set(42.8, 0.8, 78); scene.add(safeGlow);
 const aidKit = box(0.5, 0.36, 0.24, M.white, 33, 1.3, 81.82); plane(0.3, 0.2, new THREE.MeshBasicMaterial({ map: textTex(['+'], 64, 48, '#ffffff', '#d23b3b', '#d23b3b') }), 33, 1.3, 81.69, Math.PI);
 
+
+/* ---- Gym (x 2–30, z 84–96), through the door next to the bleachers ---- */
+sign('GYM', 'Academia', 7, 81.97, Math.PI);
+const GYMHIT = () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+const gymHit = (x, y, z, w, h, d) => { const m = GYMHIT(); m.scale.set(w, h, d); m.position.set(x, y, z); scene.add(m); return m; };
+const gymMat = { steel: new THREE.MeshPhongMaterial({ color: 0xb9c0cc, shininess: 90, specular: 0x666666 }), iron: new THREE.MeshPhongMaterial({ color: 0x23262d, shininess: 40 }), rubber: new THREE.MeshLambertMaterial({ color: 0x15171c }),
+  orange: new THREE.MeshLambertMaterial({ color: 0xf2772e, emissive: 0x2a1000 }), pad: new THREE.MeshLambertMaterial({ color: 0x1d2a44 }), blue: new THREE.MeshLambertMaterial({ color: 0x3f7fd6 }), teal: new THREE.MeshLambertMaterial({ color: 0x7fd6c4 }), white: new THREE.MeshLambertMaterial({ color: 0xf2f4f7 }) };
+// A dumbbell lying along X: knurled bar and two heads made of plates.
+function dumbbell(x, y, z, r, len, mat, parent = scene) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  const bar = cyl(0.022, 0.022, len, gymMat.steel, 0, 0, 0, 8, g); bar.rotation.z = Math.PI / 2;
+  [-1, 1].forEach(sd => { [0, 1].forEach(k => { const pl = cyl(r - k * 0.015, r - k * 0.015, 0.05, k ? gymMat.iron : mat, sd * (len / 2 - 0.03 - k * 0.055), 0, 0, 8, g); pl.rotation.z = Math.PI / 2; }); }); return g; }
+function plateStack(x, y, z, r, n, mat, parent = scene) { for (let i = 0; i < n; i++) { const pl = cyl(r - i * 0.02, r - i * 0.02, 0.045, i % 2 ? gymMat.iron : mat, x + i * 0.05, y, z, 18, parent); pl.rotation.z = Math.PI / 2; } }
+{
+  const G = gymMat;
+  // Mirror wall behind the free weights (south wall).
+  plane(9, 1.9, new THREE.MeshPhongMaterial({ color: 0x9fc4d8, shininess: 120, specular: 0xffffff, emissive: 0x0c1a22 }), 13, 1.45, 95.96, Math.PI);
+  box(9.2, 0.08, 0.06, G.steel, 13, 2.44, 95.95); box(9.2, 0.08, 0.06, G.steel, 13, 0.46, 95.95);
+  // Dumbbell rack: two sloped shelves on an A-frame, pairs growing in size.
+  [8.4, 11.6].forEach(x => { box(0.08, 1.0, 0.5, G.iron, x, 0.5, 95.3); });
+  [0.42, 0.86].forEach((y, r) => { const sh = box(3.3, 0.05, 0.36, G.iron, 10, y, 95.3 - r * 0.08); sh.rotation.x = 0.22; for (let i = 0; i < 5; i++) dumbbell(8.7 + i * 0.65, y + 0.13, 95.28 - r * 0.08, 0.07 + i * 0.012 + (1 - r) * 0.02, 0.34, i % 2 ? G.orange : G.rubber).rotation.y = Math.PI / 2; });
+  collide(8.3, 94.95, 11.7, 95.7, 1.1);
+  // Bench press: padded bench, uprights with hooks, barbell with plates.
+  box(0.36, 0.1, 1.3, G.pad, 16, 0.48, 93.6); [[-0.14, 93.1], [0.14, 93.1], [-0.14, 94.1], [0.14, 94.1]].forEach(([dx, z]) => box(0.05, 0.44, 0.05, G.iron, 16 + dx, 0.22, z));
+  [-1, 1].forEach(sd => { box(0.07, 1.25, 0.07, G.iron, 16 + sd * 0.55, 0.625, 94.15); box(0.07, 0.05, 0.16, G.steel, 16 + sd * 0.55, 1.12, 94.07); });
+  box(1.2, 0.06, 0.07, G.iron, 16, 0.05, 94.15);
+  { const bar = cyl(0.02, 0.02, 2.0, G.steel, 16, 1.17, 94.05, 8); bar.rotation.z = Math.PI / 2; plateStack(16.72, 1.17, 94.05, 0.23, 3, G.orange); plateStack(15.13, 1.17, 94.05, 0.19, 1, G.orange); plateStack(15.18, 1.17, 94.05, 0.21, 1, G.iron); plateStack(15.23, 1.17, 94.05, 0.23, 1, G.orange); }
+  collide(15.3, 92.9, 16.7, 94.3, 1.2);
+  // Plate tree and kettlebells.
+  cyl(0.04, 0.04, 1.1, G.iron, 19.4, 0.55, 95.2, 8); cyl(0.3, 0.3, 0.04, G.iron, 19.4, 0.02, 95.2, 14);
+  [0.3, 0.6, 0.9].forEach((y, i) => { const pl = cyl(0.24 - i * 0.04, 0.24 - i * 0.04, 0.05, i % 2 ? G.iron : G.orange, 19.4, y, 95.02, 18); pl.rotation.x = Math.PI / 2; });
+  collide(19.1, 94.85, 19.7, 95.5, 1.1);
+  [[5.2, 94.9, 0.15], [5.75, 95.0, 0.17], [6.35, 94.9, 0.19]].forEach(([x, z, r], i) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), i === 1 ? G.orange : G.iron); b.position.set(x, r * 0.92, z); b.scale.y = 0.92; scene.add(b);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(r * 0.55, 0.022, 6, 14, Math.PI), G.iron); h.position.set(x, r * 1.75, z); scene.add(h); });
+  // Cable machine: frame, weight stack, pulley and handle.
+  [-0.45, 0.45].forEach(dx => box(0.08, 2.3, 0.08, G.iron, 23 + dx, 1.15, 95.5)); box(1.0, 0.08, 0.5, G.iron, 23, 2.3, 95.35); box(1.0, 0.06, 0.6, G.iron, 23, 0.03, 95.3);
+  for (let i = 0; i < 9; i++) box(0.5, 0.085, 0.2, i === 3 ? G.orange : G.steel, 23, 0.14 + i * 0.1, 95.5);
+  [-0.12, 0.12].forEach(dx => cyl(0.012, 0.012, 2.1, G.steel, 23 + dx, 1.2, 95.5, 6));
+  { const pu = cyl(0.09, 0.09, 0.04, G.steel, 23, 2.18, 95.12, 14); pu.rotation.z = Math.PI / 2; cyl(0.006, 0.006, 0.95, G.rubber, 23, 1.7, 95.12, 5); const hd = cyl(0.02, 0.02, 0.5, G.rubber, 23, 1.22, 95.12, 8); hd.rotation.z = Math.PI / 2; }
+  collide(22.4, 95, 23.6, 95.8, 2.3);
+  // Treadmills along the east wall, facing the room.
+  [86.6, 89.4].forEach(z => { const g = new THREE.Group(); g.position.set(28.2, 0, z); scene.add(g);
+    box(1.9, 0.16, 0.8, G.iron, 0, 0.14, 0, 0, g); box(1.5, 0.02, 0.56, G.rubber, -0.1, 0.23, 0, 0, g); [-0.37, 0.37].forEach(dz => box(1.9, 0.05, 0.05, G.steel, 0, 0.24, dz, 0, g));
+    [-0.36, 0.36].forEach(dz => { const up = box(0.06, 1.15, 0.06, G.iron, 0.78, 0.78, dz, 0, g); up.rotation.z = 0.16; const rail = box(0.7, 0.04, 0.04, G.steel, 0.5, 1.12, dz, 0, g); rail.rotation.z = -0.05; });
+    const con = box(0.1, 0.34, 0.74, G.iron, 0.9, 1.42, 0, 0, g); con.rotation.z = 0.35; const scr = plane(0.5, 0.2, new THREE.MeshBasicMaterial({ map: textTex(['RUN  5.0'], 200, 80, '#04121a', '#7fe6cf', '#f2772e') }), 0.83, 1.44, 0, -Math.PI / 2, g); scr.rotation.set(0, -Math.PI / 2, 0);
+    collide(27.2, z - 0.45, 29.2, z + 0.45, 1.4); });
+  // Mat corner: three mats on the floor, one rolled up, a stretching bar on the wall.
+  [[4.4, 88.2, 0.1, G.blue], [4.5, 90.4, -0.06, G.blue], [6.9, 89.3, 0.04, G.teal]].forEach(([x, z, r, m]) => { const mt = box(0.9, 0.05, 1.9, m, x, 0.03, z); mt.rotation.y = r; });
+  { const roll = cyl(0.16, 0.16, 0.9, G.blue, 3.1, 0.16, 92.2, 14); roll.rotation.x = Math.PI / 2; const core = cyl(0.05, 0.05, 0.91, G.white, 3.1, 0.16, 92.2, 8); core.rotation.x = Math.PI / 2; }
+  [0.9, 1.3, 1.7].forEach(y => { const b = cyl(0.025, 0.025, 2.2, M.wood, 2.14, y, 89.3, 8); b.rotation.x = Math.PI / 2; }); [88.2, 90.4].forEach(z => box(0.1, 1.2, 0.06, G.iron, 2.08, 1.3, z));
+  // Jump ropes hanging from hooks on the west wall.
+  box(0.05, 0.06, 1.5, M.wood, 2.05, 1.95, 93.6);
+  [93.1, 93.6, 94.1].forEach((z, i) => { const hook = cyl(0.012, 0.012, 0.1, G.steel, 2.1, 1.93, z, 6); hook.rotation.z = Math.PI / 2;
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 6, 20), [G.orange, G.blue, G.teal][i]); loop.position.set(2.16, 1.62, z); loop.scale.set(1, 1.9, 1); loop.rotation.y = Math.PI / 2; scene.add(loop);
+    [-1, 1].forEach(sd => cyl(0.02, 0.016, 0.16, G.rubber, 2.16, 1.28, z + sd * 0.05, 8)); });
+  // Towel shelf and water cooler on the north wall.
+  [0.9, 1.35, 1.8].forEach(y => box(1.6, 0.04, 0.4, M.wood, 20, y, 84.25)); [-0.8, 0.8].forEach(dx => box(0.04, 1.2, 0.4, M.wood, 20 + dx, 1.3, 84.25));
+  [0.9, 1.35].forEach((y, r) => { for (let i = 0; i < 4; i++) { for (let k = 0; k < 2 + ((i + r) % 2); k++) box(0.3, 0.06, 0.3, [G.teal, G.white, G.blue][(i + k + r) % 3], 19.4 + i * 0.4, y + 0.05 + k * 0.065, 84.25); } });
+  { const roll = cyl(0.09, 0.09, 0.3, G.white, 19.5, 1.91, 84.25, 12); roll.rotation.x = Math.PI / 2; const r2 = cyl(0.09, 0.09, 0.3, G.teal, 19.75, 1.91, 84.25, 12); r2.rotation.x = Math.PI / 2; }
+  box(0.4, 1.0, 0.4, G.white, 22.4, 0.5, 84.3); cyl(0.17, 0.17, 0.45, new THREE.MeshPhongMaterial({ color: 0x8fd0ff, transparent: true, opacity: 0.6, shininess: 100 }), 22.4, 1.24, 84.3, 14); box(0.06, 0.05, 0.06, G.blue, 22.33, 0.82, 84.52); box(0.06, 0.05, 0.06, M.red, 22.47, 0.82, 84.52);
+  collide(19.1, 84, 22.7, 84.6, 2);
+  // Lifting platform in the middle of the room, with a loaded barbell resting on it.
+  box(2.8, 0.05, 2.3, G.rubber, 14.5, 0.025, 88.2); box(1.3, 0.055, 2.3, M.wood, 14.5, 0.03, 88.2);
+  { const bar = cyl(0.02, 0.02, 2.1, G.steel, 14.5, 0.25, 88.2, 8); bar.rotation.z = Math.PI / 2; plateStack(15.25, 0.25, 88.2, 0.24, 2, G.orange); plateStack(13.66, 0.25, 88.2, 0.24, 1, G.iron); plateStack(13.71, 0.25, 88.2, 0.24, 1, G.orange); collide(13.5, 88.0, 15.5, 88.4, 0.5); }
+  // Exercise bikes by the north wall.
+  [13.2, 15.4].forEach(x => { const g = new THREE.Group(); g.position.set(x, 0, 85.1); scene.add(g);
+    box(0.5, 0.05, 1.0, G.iron, 0, 0.03, 0, 0, g); const fw = cyl(0.26, 0.26, 0.07, G.orange, 0, 0.36, -0.28, 18, g); fw.rotation.z = Math.PI / 2; const fc = cyl(0.3, 0.3, 0.05, G.iron, 0, 0.36, -0.28, 18, g); fc.rotation.z = Math.PI / 2;
+    const fr = box(0.06, 0.06, 0.8, G.iron, 0, 0.5, 0.05, 0, g); fr.rotation.x = -0.5; box(0.05, 0.62, 0.05, G.steel, 0, 0.62, 0.28, 0, g); box(0.2, 0.05, 0.28, G.pad, 0, 0.95, 0.3, 0, g);
+    box(0.05, 0.75, 0.05, G.steel, 0, 0.75, -0.3, 0, g); box(0.44, 0.04, 0.04, G.rubber, 0, 1.13, -0.3, 0, g); box(0.16, 0.1, 0.02, G.iron, 0, 1.2, -0.33, 0, g);
+    const cr = cyl(0.015, 0.015, 0.3, G.steel, 0, 0.36, 0.02, 6, g); cr.rotation.z = Math.PI / 2; [-1, 1].forEach(sd => box(0.1, 0.02, 0.06, G.rubber, sd * 0.19, 0.36 + sd * 0.08, 0.02, 0, g));
+    collide(x - 0.3, 84.6, x + 0.3, 85.6, 1.2); });
+  // Plyo boxes, stability balls and a hanging punching bag.
+  box(0.7, 0.6, 0.7, M.wood, 10.6, 0.3, 84.9); box(0.55, 0.4, 0.55, M.wood, 10.6, 0.8, 84.9).rotation.y = 0.2; box(0.6, 0.45, 0.6, M.wood, 9.7, 0.225, 85.0).rotation.y = -0.15; collide(9.3, 84.5, 11, 85.3, 1);
+  [[7.9, 94.2, 0.34, G.teal], [8.75, 94.95, 0.28, G.orange]].forEach(([x, z, r, m]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), m); b.position.set(x, r, z); scene.add(b); });
+  { cyl(0.008, 0.008, 0.9, G.steel, 27.6, WH - 0.45, 93.6, 5); cyl(0.19, 0.17, 1.1, M.red, 27.6, 1.75, 93.6, 16); cyl(0.2, 0.2, 0.06, G.iron, 27.6, 2.3, 93.6, 16); const cap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 8, 0, Math.PI * 2, Math.PI / 2), M.red); cap.position.set(27.6, 1.2, 93.6); scene.add(cap); collide(27.3, 93.3, 27.9, 93.9, 2.4); }
+  // Rubber floor zones.
+  box(8, 0.012, 3.2, G.rubber, 13.5, 0.008, 94.2); box(4.6, 0.012, 7, new THREE.MeshLambertMaterial({ color: 0x22303f }), 5, 0.008, 90);
+  // A motivational banner.
+  plane(3.4, 0.7, new THREE.MeshBasicMaterial({ map: textTex(['NO PAIN, NO GAIN'], 512, 104, '#15171c', '#ffffff', '#f2772e') }), 29.97, 2.5, 88, -Math.PI / 2);
+}
+const workPoster = poster(['WORK OUT', 'push · pull', '#b0461c', '#fff', (g, w, h) => { g.strokeStyle = '#fff'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(40, 170); g.lineTo(110, 170); g.moveTo(90, 150); g.lineTo(112, 170); g.lineTo(90, 190); g.moveTo(216, 240); g.lineTo(146, 240); g.moveTo(166, 220); g.lineTo(144, 240); g.lineTo(166, 260); g.stroke(); g.fillStyle = '#fff'; g.font = '700 26px Space Grotesk, sans-serif'; g.textAlign = 'center'; g.fillText('PUSH', 170, 178); g.fillText('PULL', 86, 248); }], 25.6, 1.6, 95.97, Math.PI);
+const rackHit = gymHit(10, 0.8, 95.2, 3.4, 1.3, 0.7), matHit = gymHit(4.5, 0.25, 89.3, 1.4, 0.5, 4), ropeHit = gymHit(2.25, 1.6, 93.6, 0.4, 1.0, 1.5), towelHit = gymHit(20, 1.35, 84.3, 1.7, 1.1, 0.5);
+const gymGlows = [[10, 1.25, 94.9], [4.5, 0.5, 89.3], [2.5, 1.6, 93.6], [20, 1.4, 84.6], [25.6, 1.6, 95.6]].map(([x, y, z]) => { const g = glowSprite(0xf2772e, 0.8, 0.45); g.position.set(x, y, z); scene.add(g); return g; });
 /* ---- Characters ---- */
 const nina = new Character({ name: 'Nina', flag: 'ninaSaved', patrol: [V(11, 78.3), V(25, 78.3)], hitsNeeded: 2, speed: 1.8, chase: 3.3, sight: 11,
   look: mkLook('maya', 0xc6936c, 0x2a1b10, 0xd23b3b, { eyeCss: '#4a2a14' }),
@@ -3274,7 +3383,16 @@ const mkWalker = (name, flag, x0, x1, look) => { const n = new Character({ name,
   n.onRescued = () => { S.flags[flag] = true; renderHUD(); speak(n, name, ['Obrigado… thank you!'], false); toast(`${name} voltou ao normal.`); save(true); }; return n; };
 const walkers = [mkWalker('Caio', 'caioSaved', 18.7, 15.3, mkLook('davi', 0xe0b08f, 0x5a3416, 0xd23b3b, { noPack: true, scale: 0.92 })), mkWalker('Sofia', 'sofiaSaved', 12.7, 9.5, mkLook('maya', 0x8d5a3c, 0x1a1210, 0xd23b3b, { scale: 0.9 }))];
 const rui = mkExtra('Rui', 'ruiSaved', 4.9, 58.9, -Math.PI / 2, mkLook('davi', 0xc6936c, 0x1a1210, 0x2e6b3a, { noPack: true, scale: 0.98 }));
-infected.push(nina, thiago, rafa, ...walkers, rui);
+// Gym students: infected in the middle of training. They chase whoever walks in.
+const mkGym = (name, flag, patrol, look, line, o = {}) => { const n = new Character(Object.assign({ name, flag, patrol, hitsNeeded: 1, speed: 1.9, chase: 3.5, sight: 9, look,
+    active: () => S.flags.c3Open && !S.flags[flag] && inRoom('a'), talkFn: () => speak(n, name, [line], false), chaseLines: () => [L3.gym[DIFF]] }, o));
+  n.onRescued = () => { S.flags[flag] = true; if (!inTraining()) addAmmo(1); save(true); renderHUD(); speak(n, name, ['Ufa… thank you!'], false); toast(`${name} voltou ao normal. +1 cápsula.`); }; return n; };
+const gymKids = [
+  mkGym('Léo', 'leoSaved', [V(9, 92.2), V(21, 92.2), V(21, 90.4), V(9, 90.4)], mkLook('davi', 0x8d5a3c, 0x1a1210, 0xf2772e, { noPack: true, shorts: true, pants: 0x15171c, shoes: 0x2fe38a, scale: 1.0 }), 'Cada equipamento aqui tem uma palavra. Chegue perto e aperte E.'),
+  mkGym('Bela', 'belaSaved', [V(5.6, 86.6), V(5.6, 92.6), V(8.6, 92.6), V(8.6, 86.6)], mkLook('maya', 0xe0b08f, 0x5a3416, 0x7fd6c4, { shorts: true, pants: 0x1d2a44, shoes: 0xf2772e, scale: 0.92 }), 'Eu estava no alongamento quando tudo travou. O colchonete e as cordas ficam deste lado.', { hitsNeeded: 2, speed: 2.0, chase: 3.7 }),
+  mkGym('Guga', 'gugaSaved', [V(24, 86), V(24, 92.6), V(26.2, 92.6), V(26.2, 86)], mkLook('davi', 0xc6936c, 0x3a2412, 0xe8ecf2, { noPack: true, shorts: true, pants: 0xb0461c, shoes: 0x1d2a44, scale: 0.96 }), 'Eu não conseguia sair da esteira. As toalhas ficam na prateleira, perto da porta.', { speed: 2.2, chase: 3.9, sight: 11 }),
+];
+infected.push(nina, thiago, rafa, ...walkers, rui, ...gymKids);
 nina.onRescued = () => { S.flags.ninaSaved = true; save(true); renderHUD(); speak(nina, 'Nina', ['Obrigada… thank you! O controle do placar ficou comigo. Fale comigo: preciso lembrar os gritos da torcida.'], false); };
 thiago.onRescued = () => { S.flags.thiagoSaved = true; save(true); renderHUD(); speak(thiago, 'Thiago', ['Valeu… thank you. Eu não parava de repetir o treino. Fale comigo: escreva o que eu disser, para minha cabeça voltar ao lugar.'], false); };
 rafa.onRescued = () => {
@@ -3318,7 +3436,7 @@ function objective3() {
     if (!f.safeCode) return 'Use a folha de jogadas no placar da quadra.';
     return 'Abra o cofre da sala de materiais.';
   }
-  if (!f.rafaOut) return peCount() < rafaNeed() ? `Aprenda as palavras de Physical Education nos cartazes (${peCount()}/${rafaNeed()}).` : 'Volte para a quadra.';
+  if (!f.rafaOut) return peCount() < rafaNeed() ? `Aprenda mais palavras de Physical Education: há cartazes na quadra e no vestiário, e equipamentos na academia (${peCount()}/${rafaNeed()}).` : 'Volte para a quadra.';
   if (!f.rafaSaved) return 'Cumpra os comandos do Coach Rafa e acerte quando ele cansar.';
   return 'Capítulo 3 concluído.';
 }
@@ -3619,6 +3737,8 @@ function tickCourt(dt, t, playing, running) {
   // First look at the court.
   if (inRoom('q') && !f.courtSeen) { f.courtSeen = true; save(true); renderHUD(); setTimeout(() => think('c3court'), 1200); setTimeout(() => toast('A gravação do treino vem de uma caixa de som perto da entrada.'), 5200); }
   // The flooded locker room: running makes noise.
+  if (inRoom('a') && !f.gymSeen) { f.gymSeen = true; save(true); toast('Academia. Os alunos do treino estão infectados e os equipamentos guardam palavras novas.', 'warn'); }
+  { const done = [['weight', 'lift'], ['mat', 'stretch'], ['rope'], ['towel'], ['push', 'pull']]; gymGlows.forEach((g, i) => g.visible = !done[i].every(w => ['registered', 'applied'].includes(S.words[w]))); }
   if (inRoom('k')) {
     if (!f.t_c3water) think('c3water');
     if (running && !thiago.rescued && thiago.state !== 'chase') { thiago.state = 'chase'; thiago.lost = 0; SFX.spot(); if (!tickCourt.warned) { tickCourt.warned = true; toast('O barulho da água chamou a atenção de alguém. Ande devagar.', 'warn'); } }
@@ -3630,7 +3750,7 @@ function tickCourt(dt, t, playing, running) {
   }
   if (f.safeOpen && !f.rafaOut && inRoom('q') && !modalOpen) {
     if (0) {}
-    else if (!tickCourt.need || t - tickCourt.need > 25) { tickCourt.need = t; toast(`Você ouve um apito ao longe. Ainda faltam palavras no caderno: ${peCount()}/${rafaNeed()} de Physical Education.`, 'warn'); }
+    else if (!tickCourt.need || t - tickCourt.need > 25) { tickCourt.need = t; toast(`Você ouve um apito ao longe. Ainda faltam palavras no caderno: ${peCount()}/${rafaNeed()} de Physical Education. A academia, na porta ao lado da arquibancada, tem mais.`, 'warn'); }
   }
   if (f.rafaOut && !f.rafaSaved) tickRafa(dt, t, playing); else rafaMarks();
 }
@@ -3642,6 +3762,11 @@ addInteract(movePoster, 'Ver o cartaz "Move your body"', () => openStudy({ eyebr
 addInteract(teamPoster, 'Ver o cartaz "Our team"', () => openStudy({ eyebrow: 'Quadra · cartaz', title: 'Our team', words: ['team', 'coach', 'court'] }));
 addInteract(refSign, 'Ver a placa da mesa do árbitro', () => openStudy({ eyebrow: 'Quadra · mesa do árbitro', title: 'Referee table', words: ['whistle', 'bench'] }));
 addInteract(bodyPoster, 'Ver o cartaz "The body"', () => openStudy({ eyebrow: 'Vestiário · cartaz', title: 'The body', words: ['head', 'arm', 'hand', 'leg', 'knee', 'foot'] }));
+addInteract(rackHit, 'Ver os pesos', () => openStudy({ eyebrow: 'Academia · suporte de pesos', title: 'Free weights', words: ['weight', 'lift'] }));
+addInteract(matHit, 'Ver os colchonetes', () => openStudy({ eyebrow: 'Academia · canto do alongamento', title: 'Warm up', words: ['mat', 'stretch'] }));
+addInteract(ropeHit, 'Ver as cordas', () => openStudy({ eyebrow: 'Academia · ganchos na parede', title: 'Jump!', words: ['rope'] }));
+addInteract(towelHit, 'Ver a prateleira', () => openStudy({ eyebrow: 'Academia · prateleira', title: 'After training', words: ['towel'] }));
+addInteract(workPoster, 'Ver o cartaz "Work out"', () => openStudy({ eyebrow: 'Academia · cartaz', title: 'Work out', words: ['push', 'pull'] }));
 addInteract(clipBoard3, 'Ler a prancheta do Coach', () => { const first = !S.flags.clip3; S.flags.clip3 = true; if (S.words.net === undefined) markWordSilent('net', 'discovered'); noteThen = first ? () => think('c3clip') : null; noteModal('Quadra · prancheta do Coach Rafa', L3.clip[DIFF], '<b>O que isso quer dizer:</b> o Coach deixou um recado sobre uma chave.', () => { save(true); renderHUD(); }); });
 addInteract(speakerBox, 'Desligar a caixa de som', () => { S.flags.speakerOff = true; GO.on = false; SFX.powerDown(); syncCourt(); save(true); toast('Você desligou a gravação do treino. A passagem coberta ficou em silêncio.'); }, () => !S.flags.speakerOff);
 addInteract(netKeyAim, 'Chave presa na rede', () => toast('A chave está alta demais para alcançar com a mão. <b>Acerte a chave com uma cápsula</b> para ela cair.', 'warn'), () => !!S.flags.c3Open && !S.flags.netKeyDown);
