@@ -887,7 +887,7 @@ view.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x02040a);
 scene.fog = new THREE.FogExp2(0x04070f, 0.07);
-const camera = new THREE.PerspectiveCamera(72, view.clientWidth / view.clientHeight, 0.05, 80);
+const camera = new THREE.PerspectiveCamera(72, view.clientWidth / view.clientHeight, 0.05, 36); // the fog hides everything past ~32 m, so nothing farther is drawn
 scene.add(camera);
 const hemi = new THREE.HemisphereLight(0x7f98d0, 0x140f18, 0.32); scene.add(hemi);
 const flashlight = new THREE.SpotLight(0xfff1dc, 1.7, 16, Math.PI / 7, 0.55, 1.5);
@@ -3711,7 +3711,7 @@ function tickRafa(dt, t, playing) {
 let zoneCourt = null, goBannerOn = false;
 function tickCourt(dt, t, playing, running) {
   const f = S.flags, pz = player.pos.z, px = player.pos.x, inZone = !titleOpen && pz > 55.5;
-  if (inZone !== zoneCourt) { zoneCourt = inZone; c3Lights.forEach(p => p.visible = inZone); courtLights.forEach(p => p.visible = inZone); scene.fog.density = inZone ? 0.04 : 0.07; }
+  if (inZone !== zoneCourt) { zoneCourt = inZone; c3Lights.forEach(p => p.visible = inZone); courtLights.forEach(p => p.visible = inZone); scene.fog.density = inZone ? 0.04 : 0.07; camera.far = inZone ? 58 : 36; camera.updateProjectionMatrix(); }
   grate.position.y += ((grate.userData.target || 0) - grate.position.y) * Math.min(1, dt * 3);
   if (!inZone) { if (goBannerOn) { goBannerOn = false; hideCmd(); } return; }
   // Floodlights fail one by one while the court is not safe (at least one stays on).
