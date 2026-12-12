@@ -2658,11 +2658,37 @@ const extras = [
   mkExtra('Téo', 'teoSaved', 32.5, 49.0, 2.4, mkLook('davi', 0xc6936c, 0x5a3416, 0x1d3a6e, { scale: 0.9 }), n => speak(n, 'Téo', [n.cured ? 'A Bia sabia a ordem dos fusíveis. Ela que trocou eles da última vez. Pergunte para ela.' : L2.extra[DIFF]], false)),
 ];
 infected.push(julia, nicolas, bruno, ...extras);
-// Davi's backpack, on the floor next to Pedro: the visible sign of where the spare key is.
-const daviPack = box(0.38, 0.45, 0.22, new THREE.MeshLambertMaterial({ color: 0xc94a3a, emissive: 0x2a0806 }), 35.1, 0.23, 8.4, 0.5);
-addInteract(daviPack, () => S.flags.pedroSaved ? 'Pedir a mochila do Davi ao Pedro' : 'Mochila do Davi', () => {
-  if (!S.flags.dictation) return toast('Uma mochila vermelha, com o nome Davi. O Pedro não deixa ninguém chegar perto.');
-  if (!S.flags.pedroSaved) return toast('O Pedro está segurando a alça da mochila e não solta. Ele está infectado: cure o Pedro primeiro.', 'warn');
+// Davi's backpack, sitting on the library chair in front of Pedro: the visible sign of where the spare key is.
+const daviPack = new THREE.Group(); daviPack.position.set(32.8, 0.47, 8.64); daviPack.rotation.set(-0.12, 0.08, 0); scene.add(daviPack);
+{
+  const red = new THREE.MeshLambertMaterial({ color: 0xc23a2e, emissive: 0x2a0806 }), dark = new THREE.MeshLambertMaterial({ color: 0x86231c, emissive: 0x1a0503 });
+  const navy = new THREE.MeshLambertMaterial({ color: 0x1d2c48, emissive: 0x05080f }), zip = new THREE.MeshPhongMaterial({ color: 0xc9ced8, shininess: 80 });
+  const g = daviPack, P = Math.PI;
+  const tor = (r, t, arc, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, t, 6, 24, arc), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
+  // Main body: a box with a rounded top (cylinder lying along the depth).
+  box(0.36, 0.3, 0.18, red, 0, 0.17, 0, 0, g);
+  const dome = cyl(0.18, 0.18, 0.18, red, 0, 0.32, 0, 20, g); dome.rotation.x = P / 2; dome.scale.set(1, 1, 0.62);
+  box(0.37, 0.03, 0.19, navy, 0, 0.015, 0, 0, g); // bottom panel
+  // Main zipper running over the top, with its pull.
+  tor(0.165, 0.007, P, zip, 0, 0.32, 0.092, 0, 0, 0); tor(0.165, 0.007, P, zip, 0, 0.32, -0.092, 0, 0, 0);
+  box(0.02, 0.05, 0.012, zip, 0.12, 0.43, 0.1, 0, g).rotation.z = 0.5;
+  // Front pocket with its own rounded top, zipper and pull.
+  box(0.27, 0.15, 0.07, dark, 0, 0.11, 0.12, 0, g);
+  const pk = cyl(0.135, 0.135, 0.07, dark, 0, 0.185, 0.12, 18, g); pk.rotation.x = P / 2; pk.scale.set(1, 1, 0.4);
+  tor(0.13, 0.006, P, zip, 0, 0.185, 0.157, 0, 0, 0);
+  box(0.016, 0.04, 0.01, zip, -0.08, 0.215, 0.165, 0, g);
+  // Name tag on the pocket.
+  plane(0.11, 0.05, new THREE.MeshBasicMaterial({ map: textTex(['DAVI'], 128, 58, '#f5f0e1', '#1d2c48', '#1d2c48') }), 0, 0.12, 0.158, 0, g);
+  // Side bottle pockets.
+  [-1, 1].forEach(sd => box(0.04, 0.13, 0.13, navy, sd * 0.195, 0.09, 0.01, 0, g));
+  // Top grab handle.
+  tor(0.045, 0.01, P, navy, 0, 0.5, 0, 0, P / 2, 0);
+  // Shoulder straps on the back, padded at the top.
+  [-1, 1].forEach(sd => { box(0.06, 0.36, 0.035, navy, sd * 0.1, 0.24, -0.11, 0, g); box(0.07, 0.07, 0.05, navy, sd * 0.1, 0.43, -0.105, 0, g); });
+}
+const packHit = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.65, 0.4), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })); packHit.position.set(32.8, 0.75, 8.66); scene.add(packHit);
+addInteract(packHit, () => S.flags.pedroSaved ? 'Pedir a mochila do Davi ao Pedro' : 'Mochila do Davi', () => {  if (!S.flags.dictation) return toast('Uma mochila vermelha, com o nome DAVI. O Pedro não tira os olhos dela.');
+  if (!S.flags.pedroSaved) return toast('O Pedro não deixa ninguém chegar perto da mochila do Davi. Ele está infectado: cure o Pedro primeiro.', 'warn');
   pedroTalk(extras[0]);
 }, () => !!S.flags.c3Open && !S.flags.lockerKey);
 julia.onRescued = () => { S.flags.juliaSaved = true; S.flags.juliaGame = true; addClue('Júlia: o relógio da estufa parou na hora do estrondo.'); speak(julia, 'Júlia', [L2.juliaThanks[DIFF]], false); syncDoors(); SFX.door(); toast('A Júlia destrancou a porta da horta.'); save(true); renderHUD(); };
@@ -3267,7 +3293,7 @@ function syncCourt(instant) {
   const f = S.flags;
   netKeyMesh.visible = netKeyGlow.visible = !f.netKey;
   if (f.netKeyDown) { netKeyMesh.position.set(4.6, 0.32, 73.4); netKeyGlow.position.set(4.6, 0.4, 73.4); } else { netKeyMesh.position.copy(NETKEY); netKeyGlow.position.copy(NETKEY); }
-  daviPack.visible = !f.lockerKey;
+  daviPack.visible = packHit.visible = !f.lockerKey;
   speakerGlow.visible = !f.speakerOff; valveGlow.visible = !f.valve; sprayFx.visible = !f.valve;
   sprayCol.off = !!f.valve;
   lockerGlow.visible = !f.playSheet; safeGlow.visible = !f.safeOpen; scoreGlow.visible = !f.safeCode;
@@ -3386,7 +3412,7 @@ function openReview(st) {
       if (!modalOpen) return;
       if (st.err > maxErr) { closeModal(); return speak(extras[0], 'Pedro', ['Ainda não bateu. Dê uma olhada no caderno e fale comigo de novo.'], false); }
       st.i++; if (st.i < st.qs.length) return openReview(st);
-      S.flags.lockerKey = true; daviPack.visible = false; addClue('Pedro entregou a mochila do Davi. A chave reserva do armário do Coach estava no bolso.'); save(true); renderHUD(); closeModal();
+      S.flags.lockerKey = true; daviPack.visible = packHit.visible = false; addClue('Pedro entregou a mochila do Davi. A chave reserva do armário do Coach estava no bolso.'); save(true); renderHUD(); closeModal();
       speak(extras[0], 'Pedro', ['É você mesmo! Toma a mochila do Davi. A chave está no bolso da frente.'], false); toast('Você pegou a <b>chave reserva</b> do armário do Coach.');
     }, ok ? 700 : 1700);
   });
