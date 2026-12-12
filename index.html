@@ -2658,6 +2658,13 @@ const extras = [
   mkExtra('Téo', 'teoSaved', 32.5, 49.0, 2.4, mkLook('davi', 0xc6936c, 0x5a3416, 0x1d3a6e, { scale: 0.9 }), n => speak(n, 'Téo', [n.cured ? 'A Bia sabia a ordem dos fusíveis. Ela que trocou eles da última vez. Pergunte para ela.' : L2.extra[DIFF]], false)),
 ];
 infected.push(julia, nicolas, bruno, ...extras);
+// Davi's backpack, on the floor next to Pedro: the visible sign of where the spare key is.
+const daviPack = box(0.38, 0.45, 0.22, new THREE.MeshLambertMaterial({ color: 0xc94a3a, emissive: 0x2a0806 }), 35.1, 0.23, 8.4, 0.5);
+addInteract(daviPack, () => S.flags.pedroSaved ? 'Pedir a mochila do Davi ao Pedro' : 'Mochila do Davi', () => {
+  if (!S.flags.dictation) return toast('Uma mochila vermelha, com o nome Davi. O Pedro não deixa ninguém chegar perto.');
+  if (!S.flags.pedroSaved) return toast('O Pedro está segurando a alça da mochila e não solta. Ele está infectado: cure o Pedro primeiro.', 'warn');
+  pedroTalk(extras[0]);
+}, () => !!S.flags.c3Open && !S.flags.lockerKey);
 julia.onRescued = () => { S.flags.juliaSaved = true; S.flags.juliaGame = true; addClue('Júlia: o relógio da estufa parou na hora do estrondo.'); speak(julia, 'Júlia', [L2.juliaThanks[DIFF]], false); syncDoors(); SFX.door(); toast('A Júlia destrancou a porta da horta.'); save(true); renderHUD(); };
 nicolas.onRescued = () => { S.flags.nicolasSaved = true; speak(nicolas, 'Nicolas', [L2.nicolasThanks[DIFF]], false); save(true); renderHUD(); syncSci(); setTimeout(() => { if (!modalOpen) openMemory(); }, 2200); };
 bruno.onRescued = () => {
@@ -3063,7 +3070,7 @@ PE_WORDS.forEach((w, i) => {
 });
 const L3 = {
   davi1: 'Você vai para a quadra? Eu jogo no time. Cuidado na passagem coberta: o som do treino ainda está ligado.',
-  davi2: 'Minha mochila ficou na biblioteca de Geografia, atrás da estante. O Pedro está por lá.',
+  davi2: 'Minha mochila ficou com o Pedro, na biblioteca de Geografia.',
   davi3: 'A cantina fica no caminho do pátio. Cuidado, tem muita gente travada na fila.',
   clip: { easy: 'Look up.\nThe key is in the net.', medium: 'The key is where every ball ends.\nLook up.', hard: 'It has holes, but it catches everything.\nLook up.' },
   nina: { easy: 'Go… team… go…', medium: 'Go, team… torcida… go…', hard: 'We can win… we can… win…' },
@@ -3260,6 +3267,7 @@ function syncCourt(instant) {
   const f = S.flags;
   netKeyMesh.visible = netKeyGlow.visible = !f.netKey;
   if (f.netKeyDown) { netKeyMesh.position.set(4.6, 0.32, 73.4); netKeyGlow.position.set(4.6, 0.4, 73.4); } else { netKeyMesh.position.copy(NETKEY); netKeyGlow.position.copy(NETKEY); }
+  daviPack.visible = !f.lockerKey;
   speakerGlow.visible = !f.speakerOff; valveGlow.visible = !f.valve; sprayFx.visible = !f.valve;
   sprayCol.off = !!f.valve;
   lockerGlow.visible = !f.playSheet; safeGlow.visible = !f.safeOpen; scoreGlow.visible = !f.safeCode;
@@ -3277,7 +3285,7 @@ function objective3() {
   if (!f.safeOpen) {
     if (!f.thiagoSaved) return 'Tem alguém no vestiário.';
     if (!f.dictation) return 'Ajude o Thiago, o capitão do time.';
-    if (!f.lockerKey) return 'Busque a mochila do Davi na biblioteca de Geografia.';
+    if (!f.lockerKey) return f.pedroSaved ? 'Fale com o Pedro na biblioteca: ele está com a mochila do Davi.' : 'Na biblioteca, o Pedro está com a mochila do Davi. Cure o Pedro.';
     if (!f.playSheet) return f.valve ? 'Abra o armário do Coach no vestiário.' : 'Um jato de água bloqueia o armário do Coach. Feche a água.';
     if (!f.ninaSaved) return 'Tem alguém na arquibancada.';
     if (!f.cheer) return 'Ajude a Nina com os gritos da torcida.';
@@ -3329,7 +3337,7 @@ function openCheer(idx, picked = []) {
   });
 }
 function thiagoTalk() {
-  if (S.flags.dictation) return speak(thiago, 'Thiago', ['O armário do Coach só abre com a chave reserva. O Davi guardou na mochila dele, na biblioteca de Geografia.'], false);
+  if (S.flags.dictation) return speak(thiago, 'Thiago', ['O armário do Coach só abre com a chave reserva. Ela está na mochila do Davi, que ficou com o Pedro na biblioteca de Geografia.'], false);
   const need = ['run', 'jump', 'throw', 'catch'];
   if (!need.every(w => ['registered', 'applied'].includes(S.words[w]))) return speak(thiago, 'Thiago', ['Ainda estou tonto. Vi no seu caderno que faltam as palavras do cartaz “Move your body”, lá na quadra. Volte quando tiver.'], false);
   openDictation(0);
@@ -3351,8 +3359,8 @@ function openDictation(idx) {
     if (clean(inp.value) !== clean(list[idx])) { SFX.no(); const w = list[idx].split(' '); layer.querySelector('#dc-fb').innerHTML = `<div class="fb no">Ainda não. Dica: ${w.length} palavra${w.length > 1 ? 's' : ''}, começa com “${esc(w[0])}”.</div>`; inp.select(); return; }
     SFX.ok();
     if (idx + 1 < list.length) return openDictation(idx + 1);
-    S.flags.dictation = true; ['run', 'jump', 'throw', 'catch'].forEach(w => markWord(w, 'applied')); addClue('Thiago: a chave reserva do armário do Coach está na mochila do Davi, na biblioteca.'); save(true); renderHUD(); closeModal();
-    speak(thiago, 'Thiago', ['Agora sim. O armário do Coach só abre com a chave reserva. O Davi guardou na mochila dele, na biblioteca de Geografia.'], false);
+    S.flags.dictation = true; ['run', 'jump', 'throw', 'catch'].forEach(w => markWord(w, 'applied')); addClue('Thiago: a chave reserva do armário do Coach está na mochila do Davi, que ficou com o Pedro na biblioteca.'); save(true); renderHUD(); closeModal();
+    speak(thiago, 'Thiago', ['Agora sim. O armário do Coach só abre com a chave reserva. Ela está na mochila do Davi, que ficou com o Pedro na biblioteca de Geografia.'], false);
     setTimeout(() => { SFX.notify(); toast(`<b>Davi (celular):</b> ${esc(L3.davi2)}`); think('c3key'); }, 5200);
   };
   layer.querySelector('#dc-ok').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -3378,7 +3386,7 @@ function openReview(st) {
       if (!modalOpen) return;
       if (st.err > maxErr) { closeModal(); return speak(extras[0], 'Pedro', ['Ainda não bateu. Dê uma olhada no caderno e fale comigo de novo.'], false); }
       st.i++; if (st.i < st.qs.length) return openReview(st);
-      S.flags.lockerKey = true; addClue('Pedro entregou a mochila do Davi. A chave reserva do armário do Coach estava no bolso.'); save(true); renderHUD(); closeModal();
+      S.flags.lockerKey = true; daviPack.visible = false; addClue('Pedro entregou a mochila do Davi. A chave reserva do armário do Coach estava no bolso.'); save(true); renderHUD(); closeModal();
       speak(extras[0], 'Pedro', ['É você mesmo! Toma a mochila do Davi. A chave está no bolso da frente.'], false); toast('Você pegou a <b>chave reserva</b> do armário do Coach.');
     }, ok ? 700 : 1700);
   });
