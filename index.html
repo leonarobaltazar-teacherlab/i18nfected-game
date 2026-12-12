@@ -2175,7 +2175,7 @@ function prepQuiz() {
     <div class="row end"><button class="btn primary" data-close>Fechar</button></div>`);
   curQ = nextQuestion(); answered = false; const q = curQ;
   const opts = q.type === 'pick' || q.type === 'listen' || q.type === 'hear' ? shuffle(q.opts.slice()) : null;
-  modal(`<div class="row"><div style="flex:1"><div class="eyebrow">Cabine de preparação · ${S.flags.solutionReady ? 'solução calibrada para Lina' : 'solução padrão'}</div><h2>Preparar cápsulas</h2></div><span class="chip ok" id="q-ammo">Cápsulas: ${S.ammo}</span></div>
+  modal(`<div class="row"><div style="flex:1"><div class="eyebrow">${player.pos.z > 55 ? 'Sala de materiais · kit do time' : player.pos.z > 31 ? 'Ala de Ciências · bancada de preparo' : 'Cabine de preparação · ' + (S.flags.solutionReady ? 'solução calibrada para Lina' : 'solução padrão')}</div><h2>Preparar cápsulas</h2></div><span class="chip ok" id="q-ammo">Cápsulas: ${S.ammo}</span></div>
     <div class="terminal">
       <div class="tube-col"><div id="tube">${tubeSVG(S.prep)}</div><div class="term-label" id="q-load">CARGA ${S.prep}/5</div></div>
       <div class="q"><div class="term-label" style="text-align:left">PERGUNTA</div><div class="row" style="align-items:center">${q.show ? icon(q.show) : ''}${q.type === 'listen' || q.type === 'hear' ? '<button class="btn" id="q-listen">↻ Ouvir de novo</button>' : ''}<div class="stem">${esc(q.stem)}</div></div>
@@ -3480,7 +3480,7 @@ function openSafe() {
     if (inp.value.trim() !== pl.code) { SFX.no(); layer.querySelector('#sf-fb').innerHTML = '<div class="fb no">O cofre não abriu. O código aparece em algum lugar da quadra.</div>'; inp.select(); return; }
     S.flags.safeOpen = true; S.flags.bag = true; S.flags.whistle = true; addAmmo(6); SFX.door(); syncCourt(); save(true); renderHUD(); closeModalSilent();
     modal(`<div class="eyebrow">Cofre do Coach Rafa</div><h2>O cofre abriu</h2>
-      <div class="why"><span><b>Apito do Coach:</b> na hora certa, aperte <b>F</b> para apitar.</span><span><b>Sacola do time:</b> agora você carrega até 14 cápsulas. Havia 6 dentro.</span></div>
+      <div class="why"><span><b>Apito do Coach:</b> na hora certa, aperte <b>F</b> para apitar.</span><span><b>Sacola do time:</b> agora você carrega até 14 cápsulas. Havia 6 dentro.</span><span><b>Kit do time:</b> a caixa branca na parede desta sala serve para preparar mais cápsulas.</span></div>
       <div class="paper" style="font-size:19px"><b>Prancheta tática</b><div class="mono" style="white-space:pre-line;margin-top:6px">Run to the goal!  → corra até o gol
 Run to the bench, then to the ball!  → primeiro o banco, depois a bola
 Don't go to the line!  → não vá até a linha
@@ -3624,8 +3624,12 @@ function tickCourt(dt, t, playing, running) {
     if (running && !thiago.rescued && thiago.state !== 'chase') { thiago.state = 'chase'; thiago.lost = 0; SFX.spot(); if (!tickCourt.warned) { tickCourt.warned = true; toast('O barulho da água chamou a atenção de alguém. Ande devagar.', 'warn'); } }
   }
   // The coach shows up once the safe is open and the notebook has enough words.
+  if (f.safeOpen && !f.rafaOut && !modalOpen && peCount() >= rafaNeed()) {
+    f.rafaOut = true; rafa.hits = 0; S.bossHits = 0; syncCourt(); save(true); renderHUD(); SFX.impact(); setTimeout(() => SFX.spot(), 500); shake = 0.6; ttsEN('On the court! Now!'); think('c3rafa');
+    toast(inRoom('q') ? 'A porta da sala de materiais bate. O <b>Coach Rafa</b> entrou na quadra.' : 'Um estrondo lá fora: uma bola bateu na grade. Alguém grita <b>“On the court! Now!”</b>. O Coach Rafa está na quadra.', 'warn');
+  }
   if (f.safeOpen && !f.rafaOut && inRoom('q') && !modalOpen) {
-    if (peCount() >= rafaNeed()) { f.rafaOut = true; rafa.hits = 0; S.bossHits = 0; syncCourt(); save(true); renderHUD(); SFX.spot(); shake = 0.5; think('c3rafa'); toast('Uma bola bate na grade. O <b>Coach Rafa</b> está no meio da quadra.', 'warn'); }
+    if (0) {}
     else if (!tickCourt.need || t - tickCourt.need > 25) { tickCourt.need = t; toast(`Você ouve um apito ao longe. Ainda faltam palavras no caderno: ${peCount()}/${rafaNeed()} de Physical Education.`, 'warn'); }
   }
   if (f.rafaOut && !f.rafaSaved) tickRafa(dt, t, playing); else rafaMarks();
@@ -3648,7 +3652,7 @@ addInteract(coachLocker, 'Armário do Coach Rafa', () => openCoachLocker());
 addInteract(scoreBoard, 'Placar da quadra', () => openScoreboard());
 addInteract(scoreFace, 'Placar da quadra', () => openScoreboard());
 addInteract(safeBox, 'Cofre do Coach', () => openSafe(), () => !S.flags.safeOpen);
-addInteract(aidKit, 'Kit de primeiros socorros', () => { if (S.ammo > 0) return toast('Um kit de primeiros socorros do time. Tem cápsulas de reserva para emergências.'); addAmmo(3); SFX.ok(); renderHUD(); save(true); toast('Você pegou 3 cápsulas de emergência.'); });
+addInteract(aidKit, 'Preparar cápsulas no kit do time', () => prepQuiz());
 
 /*__CH3_END__*/
 /* ------------------------------ STATIC MERGE ------------------------------ */
