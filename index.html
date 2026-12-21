@@ -1803,6 +1803,8 @@ function walkerShield(n) {
   if (performance.now() - shieldT > 4000) { shieldT = performance.now(); toast('O antídoto não fez efeito: a <b>gravação</b> fala mais alto na cabeça deles. Passe no <b>Stop</b> e desligue a caixa de som.', 'warn'); }
   return true;
 }
+// A capsule only works on someone in the same room as you (or who is already chasing you): no sniping from the doorway.
+function outsideShield(n) { if (n.state === 'chase') return false; const c = n.mesh.position, tr = roomOfCell(cellAt(c.x, c.z)), pr = roomOfCell(cellAt(player.pos.x, player.pos.z)); return tr !== pr && tr !== 'h' && tr !== '#'; }
 function updateShots(dt) {
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i]; s.life -= dt; s.v.y -= 9.8 * dt; const prev = s.m.position.clone(); s.m.position.addScaledVector(s.v, dt);
@@ -1813,6 +1815,7 @@ function updateShots(dt) {
       const c = n.mesh.position; const sx = p.x - prev.x, sz = p.z - prev.z, L2 = sx * sx + sz * sz || 1e-6;
       const k = Math.max(0, Math.min(1, ((c.x - prev.x) * sx + (c.z - prev.z) * sz) / L2)), qx = prev.x + sx * k, qz = prev.z + sz * k, qy = prev.y + (p.y - prev.y) * k;
       if (Math.hypot(c.x - qx, c.z - qz) < 0.5 && qy > 0.1 && qy < 2.0 && walkerShield(n)) { done = true; break; }
+      if (Math.hypot(c.x - qx, c.z - qz) < 0.5 && qy > 0.1 && qy < 2.0 && outsideShield(n)) { done = true; SFX.deny && SFX.deny(); if (performance.now() - (outsideShield.t || 0) > 4000) { outsideShield.t = performance.now(); toast('De fora da sala a cápsula não faz efeito. <b>Entre na sala</b> para acertar.', 'warn'); } break; }
       if (Math.hypot(c.x - qx, c.z - qz) < 0.5 && qy > 0.1 && qy < 2.0) { n.hit(); done = true; if (n === lina || n === bruno) { S.bossHits = n.hits; if (n === bruno && n.hits >= 3 && !n.rescued && !S.flags.bossDark) { S.flags.bossDark = true; applyPower(); SFX.powerDown(); toast('As luzes estão falhando! Use a lanterna para achar o Prof. Bruno.', 'warn'); } renderHUD(); } break; }
     }
     if (done) { if (s.life > 0) { SFX.splat(); burst(p.clone(), 0x00d6a3, 14); } scene.remove(s.m); shots.splice(i, 1); }
