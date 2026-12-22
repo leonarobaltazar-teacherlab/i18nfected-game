@@ -1115,19 +1115,33 @@ function addInteract(mesh, label, fn, enabled = () => true) { mesh.userData.inte
 
 function table(x, z, w, d, h = 0.78, mat = M.wood, ry = 0) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
-  box(w, 0.05, d, mat, 0, h, 0, 0, g);
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.05, h, 0.05, M.metalDark, a * (w / 2 - 0.06), h / 2, b * (d / 2 - 0.06), 0, g));
+  const ix = w / 2 - 0.07, iz = d / 2 - 0.07, lh = h - 0.02;
+  box(w, 0.04, d, mat, 0, h, 0, 0, g);
+  [-iz, iz].forEach(az => box(w - 0.14, 0.07, 0.025, M.metalDark, 0, h - 0.055, az, 0, g)); [-ix, ix].forEach(ax => box(0.025, 0.07, d - 0.14, M.metalDark, ax, h - 0.055, 0, 0, g));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => cyl(0.024, 0.018, lh, M.metalDark, a * ix, lh / 2, b * iz, 8, g));
+  if (Math.max(w, d) > 1.5 && h > 0.6) { if (w >= d) box(w - 0.14, 0.025, 0.025, M.metalDark, 0, 0.16, 0, 0, g); else box(0.025, 0.025, d - 0.14, M.metalDark, 0, 0.16, 0, 0, g); }
   const c = Math.abs(Math.cos(ry)) > 0.5; collide(x - (c ? w : d) / 2, z - (c ? d : w) / 2, x + (c ? w : d) / 2, z + (c ? d : w) / 2, h);
   return g;
 }
+// A school chair: moulded seat with a front lip, curved backrest on two posts, tube legs.
 function chair(x, z, ry = 0, fallen = false) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
-  box(0.42, 0.04, 0.42, M.chair, 0, 0.45, 0, 0, g); box(0.42, 0.42, 0.04, M.chair, 0, 0.68, 0.19, 0, g);
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.03, 0.45, 0.03, M.metalDark, a * 0.18, 0.225, b * 0.18, 0, g));
+  box(0.42, 0.035, 0.4, M.chair, 0, 0.455, -0.01, 0, g); const lip = box(0.42, 0.035, 0.08, M.chair, 0, 0.445, -0.22, 0, g); lip.rotation.x = -0.35;
+  const back = box(0.42, 0.26, 0.03, M.chair, 0, 0.8, 0.215, 0, g); back.rotation.x = 0.14;
+  [-1, 1].forEach(a => { const post = cyl(0.014, 0.014, 0.95, M.metalDark, a * 0.18, 0.475, 0.19, 6, g); post.rotation.x = 0.07; const leg = cyl(0.014, 0.014, 0.46, M.metalDark, a * 0.18, 0.225, -0.19, 6, g); leg.rotation.x = -0.07; });
+  box(0.36, 0.02, 0.02, M.metalDark, 0, 0.2, -0.2, 0, g);
   if (fallen) { g.rotation.z = Math.PI / 2; g.position.y = 0.21; }
   return g;
 }
-function plant(x, z, s = 1) { cyl(0.18 * s, 0.14 * s, 0.32 * s, M.pot, x, 0.16 * s, z); for (let i = 0; i < 5; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.16 * s, 8, 6), M.plant); l.position.set(x + Math.cos(i * 1.3) * 0.1 * s, (0.45 + i * 0.07) * s, z + Math.sin(i * 1.3) * 0.1 * s); l.scale.y = 1.4; scene.add(l); } }
+// One leaf: a flattened, elongated ellipsoid pointing outward and up.
+const LEAF_GEO = new THREE.SphereGeometry(0.5, 7, 5);
+function leaf(x, y, z, len, ang, tilt, mat = M.plant, parent = scene, wide = 0.34) { const m = new THREE.Mesh(LEAF_GEO, mat); m.scale.set(len * wide, len * 0.07, len); m.rotation.order = 'YXZ'; m.rotation.y = ang; m.rotation.x = -tilt;
+  m.position.set(x + Math.sin(ang) * Math.cos(tilt) * len * 0.5, y + Math.sin(tilt) * len * 0.5, z + Math.cos(ang) * Math.cos(tilt) * len * 0.5); parent.add(m); return m; }
+function foliage(x, y, z, s = 1, n = 8, mat = M.plant, parent = scene) { for (let i = 0; i < n; i++) leaf(x, y, z, (0.34 + (i % 3) * 0.07) * s, i * 2.4 + 0.3, 0.35 + (i % 4) * 0.28, mat, parent); }
+function plant(x, z, s = 1) {
+  cyl(0.19 * s, 0.13 * s, 0.3 * s, M.pot, x, 0.15 * s, z, 14); cyl(0.205 * s, 0.205 * s, 0.035 * s, M.pot, x, 0.3 * s, z, 14); cyl(0.17 * s, 0.17 * s, 0.012 * s, M.woodDark, x, 0.322 * s, z, 12); cyl(0.2 * s, 0.22 * s, 0.02 * s, M.pot, x, 0.01 * s, z, 14);
+  cyl(0.02 * s, 0.03 * s, 0.3 * s, M.plant, x, 0.46 * s, z, 6); foliage(x, 0.34 * s, z, s, 9); leaf(x, 0.55 * s, z, 0.3 * s, 1, 1.25); leaf(x, 0.55 * s, z, 0.26 * s, 4, 1.1);
+}
 function poster(lines, x, y, z, ry, w = 1.1, h = 1.5, draw) {
   const t = mkTex(256, 352, (g, cw, ch) => { (draw || defaultPoster)(g, cw, ch, lines); }, { repeat: false });
   return plane(w, h, new THREE.MeshLambertMaterial({ map: t }), x, y, z, ry);
@@ -1183,9 +1197,13 @@ plane(3, 2, M.rug, 7, 0.004, 10.5).rotation.x = -Math.PI / 2;
 
 /* ---- Enfermaria (x 14–24, z 2–12) ---- */
 function bed(x, z) {
-  box(2.0, 0.08, 0.95, M.metal, x, 0.42, z); box(1.9, 0.18, 0.88, M.mattress, x, 0.55, z); box(1.2, 0.05, 0.9, M.sheet, x + 0.35, 0.66, z);
-  box(0.4, 0.12, 0.6, M.white, x - 0.7, 0.7, z); box(0.06, 0.9, 0.95, M.metal, x - 1.0, 0.6, z); box(0.06, 0.6, 0.95, M.metal, x + 1.0, 0.45, z);
-  [[-0.95, -0.42], [-0.95, 0.42], [0.95, -0.42], [0.95, 0.42]].forEach(([a, b]) => box(0.04, 0.4, 0.04, M.metal, x + a, 0.2, z + b));
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); const tube = (len, px, py, pz, axis) => { const t = cyl(0.02, 0.02, len, M.metal, px, py, pz, 8, g); if (axis === 'x') t.rotation.z = Math.PI / 2; if (axis === 'z') t.rotation.x = Math.PI / 2; return t; };
+  box(1.96, 0.05, 0.9, M.metal, 0, 0.44, 0, 0, g); box(1.9, 0.16, 0.86, M.mattress, 0, 0.545, 0, 0, g); box(1.25, 0.05, 0.9, M.sheet, 0.33, 0.645, 0, 0, g); box(0.16, 0.07, 0.9, M.white, -0.3, 0.65, 0, 0, g);
+  const pil = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), M.white); pil.scale.set(0.42, 0.14, 0.62); pil.position.set(-0.68, 0.68, 0); g.add(pil);
+  [[-1.0, 1.0], [1.0, 0.72]].forEach(([dx, hh]) => { [-0.44, 0.44].forEach(dz => tube(hh, dx, hh / 2, dz)); tube(0.88, dx, hh, 0, 'z'); tube(0.88, dx, hh - 0.2, 0, 'z'); [-0.22, 0, 0.22].forEach(dz => tube(0.2, dx, hh - 0.1, dz)); });
+  [-0.44, 0.44].forEach(dz => tube(2.0, 0, 0.4, dz, 'x'));
+  [[-1, -0.44], [-1, 0.44], [1, -0.44], [1, 0.44]].forEach(([dx, dz]) => { const w = cyl(0.045, 0.045, 0.03, M.metalDark, dx, 0.045, dz, 10, g); w.rotation.x = Math.PI / 2; });
+  box(0.3, 0.2, 0.02, M.paper, 1.03, 0.52, 0, Math.PI / 2, g);
   collide(x - 1.05, z - 0.5, x + 1.05, z + 0.5, 0.7);
 }
 bed(15.2, 3.4); bed(15.2, 10.6);
@@ -2604,18 +2622,18 @@ plant(13.3, 45.3, 1.2);
 /* ---- Greenhouse ---- */
 const fusePots = [];
 {
-  const potRow = (x) => { for (let z = 39.8; z <= 44.3; z += 0.75) { cyl(0.13, 0.1, 0.2, M.pot, x, 0.93, z); const s = 0.8 + ((z * 7) % 3) * 0.25; const l = new THREE.Mesh(new THREE.ConeGeometry(0.16 * s, 0.5 * s, 6), M.plant); l.position.set(x, 1.05 + 0.25 * s, z); scene.add(l); } };
+  const potRow = (x) => { for (let z = 39.8; z <= 44.3; z += 0.75) { cyl(0.13, 0.1, 0.2, M.pot, x, 0.93, z); const s = 0.8 + ((z * 7) % 3) * 0.25; cyl(0.14, 0.14, 0.025, M.pot, x, 1.03, z, 12); cyl(0.012, 0.016, 0.42 * s, M.plant, x, 1.05 + 0.2 * s, z, 5); foliage(x, 1.04, z, 0.55 * s, 6); leaf(x, 1.05 + 0.34 * s, z, 0.22 * s, z * 3, 0.9); leaf(x, 1.05 + 0.36 * s, z, 0.2 * s, z * 3 + 3.1, 1.0); } };
   table(16.6, 42, 1.0, 5.2, 0.82, M.woodLight); potRow(16.6);
   table(27.4, 42, 1.0, 5.2, 0.82, M.woodLight); potRow(27.4);
   // Flower pots: only the red one hides the spare fuse. The player has to read the note and tell the colors apart.
   [[16.6, 40.55, 0xffd36b], [16.6, 43.55, 0x8a5ad6], [27.4, 39.8, 0xf5f0e1], [27.4, 42.05, 0xe2332e]].forEach(([x, z, col]) => {
     const sc = 0.8 + ((z * 7) % 3) * 0.25, y = 1.05 + 0.5 * sc + 0.04;
-    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshLambertMaterial({ color: col, emissive: new THREE.Color(col).multiplyScalar(0.12) })); fl.position.set(x, y, z); scene.add(fl);
+    const flMat = new THREE.MeshLambertMaterial({ color: col, emissive: new THREE.Color(col).multiplyScalar(0.12) }); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf4c542 })); fl.position.set(x, y, z); scene.add(fl); for (let k = 0; k < 6; k++) leaf(x, y - 0.01, z, 0.15, k * 1.047, 0.25, flMat, scene, 0.5);
     const hit = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.0, 0.55), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })); hit.position.set(x, 1.35, z); scene.add(hit);
     fusePots.push(hit); const red = col === 0xe2332e;
     addInteract(hit, 'Olhar este vaso', () => { if (!red) return toast('Só terra neste vaso.'); S.flags.fuse = true; SFX.ok(); toast('Dentro do vaso da flor vermelha: o <b>fusível</b> reserva.'); save(true); renderHUD(); }, () => !S.flags.fuse || !red);
   });
-  for (let i = 0; i < 5; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), M.plant); l.position.set(18 + i * 2, 2.75, 39 + (i % 2) * 6); l.scale.y = 1.5; scene.add(l); cyl(0.01, 0.01, 0.4, M.metalDark, 18 + i * 2, 3.0, 39 + (i % 2) * 6); }
+  for (let i = 0; i < 5; i++) { const hx = 18 + i * 2, hz = 39 + (i % 2) * 6; cyl(0.2, 0.12, 0.16, M.pot, hx, 2.5, hz, 12); [0, 2.1, 4.2].forEach(a2 => { const c = cyl(0.006, 0.006, 0.52, M.metalDark, hx + Math.cos(a2) * 0.09, 2.82, hz + Math.sin(a2) * 0.09, 4); c.rotation.z = Math.cos(a2) * 0.33; c.rotation.x = -Math.sin(a2) * 0.33; }); foliage(hx, 2.56, hz, 0.8, 7); for (let k = 0; k < 4; k++) leaf(hx, 2.5, hz, 0.42, k * 1.6 + i, -0.9); }
   box(0.5, 0.5, 0.5, M.metal, 16.5, 0.25, 45.5); cyl(0.03, 0.03, 0.9, M.metalDark, 16.5, 0.9, 45.5); collide(16.2, 45.2, 16.8, 45.8, 1);
 }
 const clockFace = plane(0.75, 0.75, new THREE.MeshBasicMaterial({ map: mkTex(256, 256, (g, w, h) => { g.fillStyle = '#1d2a44'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.fillStyle = '#f5f0e1'; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.fill(); g.fillStyle = '#1d2a44'; g.font = '700 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 1; i <= 12; i++) g.fillText(String(i), 128 + Math.sin(i * Math.PI / 6) * 92, 128 - Math.cos(i * Math.PI / 6) * 92); g.strokeStyle = '#1d2a44'; g.lineCap = 'round'; const hand = (a, len, lw) => { g.lineWidth = lw; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.sin(a) * len, 128 - Math.cos(a) * len); g.stroke(); }; hand((8 + 57 / 60) * Math.PI / 6, 56, 9); hand(57 * Math.PI / 30, 86, 5); }, { repeat: false }), transparent: true }), 27.96, 2.25, 42, -Math.PI / 2);
@@ -2623,7 +2641,12 @@ const needPoster = poster(['WHAT PLANTS NEED', 'water · sunlight', '#1d4f8a', '
 
 /* ---- Microscope lab ---- */
 {
-  const scope = (x, z) => { cyl(0.1, 0.12, 0.04, M.metalDark, x, 0.86, z); const a = cyl(0.03, 0.03, 0.34, M.metalDark, x, 1.02, z + 0.06); a.rotation.x = 0.25; const b = cyl(0.04, 0.035, 0.2, M.metal, x, 1.14, z - 0.02); b.rotation.x = -0.5; };
+  const scope = (x, z) => { const g = new THREE.Group(); g.position.set(x, 0.84, z); g.rotation.y = x < 38 ? Math.PI / 2 : -Math.PI / 2; scene.add(g);
+    const base = cyl(0.11, 0.12, 0.03, M.metalDark, 0, 0.015, 0, 16, g); base.scale.z = 1.3; const arm = box(0.05, 0.3, 0.06, M.white, 0, 0.19, 0.1, 0, g); arm.rotation.x = 0.28; box(0.05, 0.08, 0.16, M.white, 0, 0.33, 0.06, 0, g);
+    box(0.16, 0.012, 0.16, M.metalDark, 0, 0.13, -0.02, 0, g); box(0.07, 0.004, 0.025, M.glass, 0, 0.139, -0.02, 0, g); [-1, 1].forEach(sd => box(0.008, 0.006, 0.07, M.metal, sd * 0.05, 0.14, -0.02, 0, g));
+    cyl(0.03, 0.03, 0.02, M.gold, 0, 0.06, -0.02, 10, g); cyl(0.045, 0.045, 0.02, M.metalDark, 0, 0.26, -0.02, 12, g); [[-0.022, 0.05], [0.022, 0.045], [0, 0.065]].forEach(([dx, len], k) => cyl(0.012, 0.01, len, k === 2 ? M.gold : M.metal, dx, 0.25 - len / 2, -0.02 + (k === 2 ? -0.02 : 0.012), 8, g));
+    const tube = cyl(0.026, 0.026, 0.17, M.metalDark, 0, 0.4, 0.0, 10, g); tube.rotation.x = -0.5; const eye = cyl(0.02, 0.026, 0.05, M.metal, 0, 0.485, 0.046, 10, g); eye.rotation.x = -0.5;
+    [-1, 1].forEach(sd => { const k = cyl(0.03, 0.03, 0.02, M.metalDark, sd * 0.045, 0.12, 0.13, 12, g); k.rotation.z = Math.PI / 2; }); };
   table(32.6, 42, 1.0, 4.6, 0.82, M.white); table(43.4, 42, 1.0, 4.6, 0.82, M.white);
   [40.4, 42, 43.6].forEach(z => { scope(32.6, z); scope(43.4, z); });
   [[35, 41], [35, 43.2], [41, 41], [41, 43.2]].forEach(([x, z], i) => chair(x, z, i < 2 ? Math.PI / 2 : -Math.PI / 2, i === 1));
@@ -2637,7 +2660,7 @@ poster(['THE CELL', 'The smallest part of life', '#2e6b3a'], 40.5, 1.8, 38.03, 0
 /* ---- Garden and shed ---- */
 {
   const soilM = new THREE.MeshLambertMaterial({ color: 0x4a3220 });
-  [[25, 49.6], [25, 52.6], [28.6, 49.6], [28.6, 52.6], [17.6, 52.4]].forEach(([x, z], k) => { box(2.6, 0.28, 1.2, M.woodDark, x, 0.14, z); box(2.4, 0.06, 1.0, soilM, x, 0.3, z); collide(x - 1.3, z - 0.6, x + 1.3, z + 0.6, 0.3); for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3 + ((i + k) % 3) * 0.12, 5), M.plant); l.position.set(x - 1 + i * 0.4, 0.5, z + ((i % 2) - 0.5) * 0.4); scene.add(l); } });
+  [[25, 49.6], [25, 52.6], [28.6, 49.6], [28.6, 52.6], [17.6, 52.4]].forEach(([x, z], k) => { box(2.6, 0.28, 1.2, M.woodDark, x, 0.14, z); box(2.4, 0.06, 1.0, soilM, x, 0.3, z); collide(x - 1.3, z - 0.6, x + 1.3, z + 0.6, 0.3); for (let i = 0; i < 6; i++) { const px = x - 1 + i * 0.4, pz = z + ((i % 2) - 0.5) * 0.4, sc = 0.5 + ((i + k) % 3) * 0.14; cyl(0.012, 0.018, 0.3 * sc, M.plant, px, 0.33 + 0.15 * sc, pz, 5); foliage(px, 0.34, pz, sc, 5); if ((i + k) % 3 === 0) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M.red); t.position.set(px + 0.06, 0.42 + 0.2 * sc, pz); scene.add(t); } } });
   // Shed: a wooden partition hides the workbench (and whoever is behind it).
   box(0.14, 2.5, 3.5, M.woodDark, 31.5, 1.25, 49.75); collide(31.4, 48, 31.6, 51.5, 2.5);
   box(4.6, 0.1, 6.0, M.woodDark, 33.8, 2.55, 51); [48.2, 53.8].forEach(z => box(0.12, 2.5, 0.12, M.woodDark, 31.5, 1.25, z));
@@ -3191,6 +3214,62 @@ const floodMats = courtLights.map(() => new THREE.MeshBasicMaterial({ color: 0xf
 courtLights.forEach((p, i) => { box(1.4, 0.18, 0.7, floodMats[i], p.position.x, 6.25, p.position.z, 0, c3dyn); });
 [[8, 58], [20, 58], [36, 65], [40, 69], [36, 77], [41, 79]].forEach(([x, z], i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.5), panelMat2); m.rotation.x = Math.PI / 2; m.rotation.z = i % 2 ? 0 : Math.PI / 2; m.position.set(x, WH - 0.01, z); scene.add(m); });
 
+
+/* ---- Refinement pass: details for the entrance hall, infirmary, restroom, biology room, greenhouse and microscope lab ---- */
+{
+  const P = Math.PI, steel = new THREE.MeshPhongMaterial({ color: 0xc4cad4, shininess: 90, specular: 0x777777 }), porcelain = new THREE.MeshPhongMaterial({ color: 0xf4f6f8, shininess: 110, specular: 0x999999 }), black = new THREE.MeshLambertMaterial({ color: 0x15171c }), blueP = new THREE.MeshLambertMaterial({ color: 0x3f7fd6 }), greenP = new THREE.MeshLambertMaterial({ color: 0x2f9e6b }), yel = new THREE.MeshLambertMaterial({ color: 0xf4d35e }), teal = new THREE.MeshLambertMaterial({ color: 0x5f8a9a });
+  const sphere = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); scene.add(m); return m; };
+  const torus = (r, t, arc, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, t, 6, 16, arc), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); scene.add(m); return m; };
+  // Entrance hall — reception desk: plinth, front panels, keyboard, mouse, bell, pen cup, papers, sign and two stools.
+  box(0.77, 0.1, 3.22, M.metalDark, 3.1, 0.05, 8.2); box(2.02, 0.1, 0.72, M.metalDark, 4.2, 0.05, 6.95);
+  [7.2, 8.2, 9.2].forEach(z => box(0.02, 0.7, 0.84, M.woodDark, 3.485, 0.58, z)); [3.75, 4.65].forEach(x => box(0.8, 0.7, 0.02, M.woodDark, x, 0.58, 6.595));
+  box(0.06, 0.16, 0.1, M.metalDark, 3.0, 1.18, 8.6); box(0.2, 0.015, 0.26, M.metalDark, 3.0, 1.105, 8.6);
+  box(0.14, 0.015, 0.4, black, 3.22, 1.108, 8.6); box(0.06, 0.02, 0.09, black, 3.22, 1.11, 8.95);
+  cyl(0.07, 0.08, 0.02, M.gold, 3.9, 1.11, 6.8, 14); sphere(0.06, M.gold, 3.9, 1.12, 6.8, 1, 0.75, 1); cyl(0.012, 0.012, 0.03, M.gold, 3.9, 1.17, 6.8, 6);
+  cyl(0.045, 0.04, 0.1, blueP, 4.6, 1.15, 7.1, 10); [yel, M.red, greenP].forEach((mt, i) => { const pn = cyl(0.006, 0.006, 0.16, mt, 4.59 + i * 0.012, 1.24, 7.1, 5); pn.rotation.z = (i - 1) * 0.22; });
+  for (let i = 0; i < 5; i++) box(0.22, 0.006, 0.3, M.paper, 3.05, 1.104 + i * 0.006, 7.5, 0.05 * i);
+  { const sg = box(0.5, 0.2, 0.02, M.woodDark, 4.3, 1.2, 6.72); sg.rotation.x = -0.25; const st = plane(0.46, 0.16, new THREE.MeshBasicMaterial({ map: textTex(['RECEPTION'], 256, 90, '#f5f0e1', '#1d2a44', '#c9a04a') }), 4.3, 1.2, 6.705, P); st.rotation.x = 0.25; }
+  [[2.45, 7.6], [2.45, 8.8]].forEach(([x, z]) => { cyl(0.17, 0.17, 0.06, M.navy, x, 0.66, z, 16); cyl(0.025, 0.025, 0.56, steel, x, 0.36, z, 8); cyl(0.2, 0.22, 0.03, steel, x, 0.015, z, 16); torus(0.14, 0.012, P * 2, steel, x, 0.26, z, P / 2); });
+  // Entrance hall — the bench gets slats, a backrest and armrests.
+  [0, 1, 2].forEach(i => box(0.04, 0.1, 2.6, M.woodLight, 11.86, 0.62 + i * 0.14, 9.6)); [8.4, 10.8].forEach(z => { box(0.5, 0.04, 0.06, M.metalDark, 11.58, 0.66, z); box(0.04, 0.5, 0.06, M.metalDark, 11.84, 0.72, z); });
+  // Infirmary — cabinet feet, doors and handles; weighing scale with a height rod; IV stands; a stool and a wash basin.
+  [[-0.62, -0.28], [0.62, -0.28], [-0.62, 0.28], [0.62, 0.28]].forEach(([dx, dz]) => cyl(0.03, 0.025, 0.06, steel, 21.3 + dx, 0.0, 2.45 + dz, 8)); box(0.012, 0.74, 0.01, M.metalDark, 21.3, 0.47, 2.805); [-0.08, 0.08].forEach(dx => box(0.02, 0.16, 0.025, steel, 21.3 + dx, 0.55, 2.815));
+  [-0.75, 0, 0.75].forEach(dx => box(0.015, 0.9, 0.012, steel, 18.2 + dx, 1.9, 2.345)); box(1.6, 0.02, 0.32, steel, 18.2, 1.9, 2.18);
+  { cyl(0.012, 0.012, 1.2, steel, 23.85, 1.5, 6.2, 6); box(0.04, 0.02, 0.3, steel, 23.85, 2.0, 6.08); box(0.3, 0.03, 0.34, black, 23.55, 1.05, 6.2); cyl(0.09, 0.09, 0.02, M.white, 23.6, 1.07, 6.2, 16); box(0.01, 0.012, 0.07, M.red, 23.6, 1.085, 6.2); }
+  [[17.0, 3.4], [17.0, 10.6]].forEach(([x, z]) => { cyl(0.014, 0.014, 1.9, steel, x, 0.95, z, 6); [0, 1, 2, 3, 4].forEach(i => { const a = i * 1.256; const f = box(0.5, 0.025, 0.035, steel, x + Math.cos(a) * 0.12, 0.03, z + Math.sin(a) * 0.12, -a); cyl(0.022, 0.022, 0.03, black, x + Math.cos(a) * 0.36, 0.022, z + Math.sin(a) * 0.36, 8); });
+    box(0.3, 0.012, 0.012, steel, x, 1.9, z); const bag = box(0.12, 0.2, 0.04, new THREE.MeshPhongMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.6, shininess: 100 }), x + 0.11, 1.74, z); cyl(0.004, 0.004, 0.7, M.glass, x + 0.11, 1.3, z, 4); });
+  { cyl(0.16, 0.16, 0.05, M.navy, 17.6, 0.5, 7.2, 16); cyl(0.02, 0.02, 0.45, steel, 17.6, 0.26, 7.2, 8); [0, 1, 2, 3, 4].forEach(i => { const a = i * 1.256; box(0.4, 0.025, 0.03, steel, 17.6 + Math.cos(a) * 0.1, 0.05, 7.2 + Math.sin(a) * 0.1, -a); cyl(0.022, 0.022, 0.03, black, 17.6 + Math.cos(a) * 0.29, 0.022, 7.2 + Math.sin(a) * 0.29, 8); }); }
+  { box(0.6, 0.12, 0.45, porcelain, 19.6, 0.86, 11.72); cyl(0.2, 0.14, 0.06, new THREE.MeshPhongMaterial({ color: 0xdfe6ee, shininess: 120 }), 19.6, 0.9, 11.7, 16); box(0.07, 0.7, 0.07, porcelain, 19.6, 0.4, 11.85); cyl(0.012, 0.012, 0.16, steel, 19.6, 1.0, 11.88, 6); torus(0.06, 0.011, P, steel, 19.6, 1.08, 11.82, 0, P / 2, 0);
+    box(0.09, 0.16, 0.07, M.white, 20.1, 1.25, 11.93); box(0.05, 0.03, 0.03, blueP, 20.1, 1.15, 11.9); collide(19.25, 11.45, 19.95, 12, 1); }
+  // Restroom — real toilets, stall hardware, basins with taps, soap, a hand dryer, a bin and a floor drain.
+  [19.4, 21.0, 22.6].forEach(x => { cyl(0.2, 0.15, 0.3, porcelain, x, 0.27, 27.42, 16); cyl(0.13, 0.17, 0.14, porcelain, x, 0.07, 27.46, 14); const seat = torus(0.165, 0.035, P * 2, porcelain, x, 0.43, 27.42, P / 2); seat.scale.set(1, 1.15, 0.6);
+    const lid = cyl(0.19, 0.19, 0.025, porcelain, x, 0.62, 27.66, 16); lid.rotation.x = P / 2 - 0.18; lid.scale.x = 0.95; box(0.44, 0.34, 0.17, porcelain, x, 0.62, 27.9); box(0.46, 0.03, 0.19, porcelain, x, 0.8, 27.9); cyl(0.025, 0.025, 0.012, steel, x, 0.822, 27.9, 10);
+    cyl(0.05, 0.05, 0.12, M.white, x - 0.62, 0.8, 27.5, 12).rotation.x = P / 2; box(0.02, 0.02, 0.16, steel, x - 0.66, 0.8, 27.5); });
+  [18.6, 20.2, 21.8, 23.4].forEach(x => { cyl(0.025, 0.03, 0.16, steel, x, 0.08, 26.45, 8); cyl(0.025, 0.03, 0.16, steel, x, 0.08, 27.9, 8); box(0.08, 0.06, 0.08, steel, x, 2.06, 26.42); }); box(4.9, 0.05, 0.06, steel, 21.0, 2.07, 26.4);
+  [19.4, 22.6].forEach(x => { box(0.04, 0.1, 0.03, steel, x + 0.6, 1.1, 26.36); [0.5, 1.7].forEach(y => box(0.03, 0.1, 0.03, steel, x - 0.72, y, 26.37)); });
+  [22, 23, 24].forEach(z => { cyl(0.012, 0.012, 0.16, steel, 25.88, 0.96, z, 6); const sp = torus(0.07, 0.012, P, steel, 25.81, 1.04, z, 0, 0, 0); [-0.09, 0.09].forEach(dz => { cyl(0.02, 0.02, 0.03, steel, 25.88, 0.895, z + dz, 8); }); cyl(0.025, 0.025, 0.006, black, 25.6, 0.865, z, 8); });
+  [22.5, 23.5].forEach(z => { box(0.09, 0.17, 0.08, M.white, 25.93, 1.22, z); box(0.04, 0.03, 0.03, greenP, 25.9, 1.12, z); });
+  box(0.06, 2.9, 0.06, steel, 25.96, 1.28, 23).rotation.x = P / 2; box(0.06, 2.9, 0.06, steel, 25.96, 2.22, 23).rotation.x = P / 2;
+  { box(0.22, 0.3, 0.34, M.white, 25.86, 1.35, 21.0); box(0.1, 0.04, 0.2, steel, 25.78, 1.19, 21.0); cyl(0.035, 0.035, 0.012, steel, 25.745, 1.4, 21.0, 10).rotation.z = P / 2; }
+  { cyl(0.2, 0.17, 0.6, steel, 25.5, 0.3, 25.4, 14); cyl(0.21, 0.21, 0.03, black, 25.5, 0.615, 25.4, 14); const dr = cyl(0.11, 0.11, 0.008, steel, 22.5, 0.012, 24.5, 14); for (let i = -2; i <= 2; i++) box(0.16, 0.002, 0.012, black, 22.5, 0.018, 24.5 + i * 0.035); collide(25.25, 25.15, 25.75, 25.65, 0.7); }
+  // Biology room — terrarium, books and specimen jars on the teacher's desk; a rack and switches on the prep bench.
+  { const gl = new THREE.MeshPhongMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.25, shininess: 120 }); box(0.5, 0.3, 0.3, gl, 10.7, 0.96, 44.5); box(0.52, 0.02, 0.32, M.metalDark, 10.7, 0.815, 44.5); box(0.52, 0.02, 0.32, M.metalDark, 10.7, 1.12, 44.5); box(0.46, 0.04, 0.26, M.woodDark, 10.7, 0.84, 44.5); foliage(10.6, 0.85, 44.5, 0.32, 5); foliage(10.85, 0.85, 44.52, 0.24, 4);
+    [0xc9552e, 0x3f7fd6, 0x2f9e6b].forEach((c, i) => box(0.2, 0.04, 0.27, new THREE.MeshLambertMaterial({ color: c }), 11.75, 0.82 + i * 0.042, 44.75, 0.1 * i));
+    [0, 1, 2].forEach(i => { cyl(0.04, 0.04, 0.1, gl, 11.6 + i * 0.11, 0.85, 44.35, 10); cyl(0.042, 0.042, 0.015, M.metalDark, 11.6 + i * 0.11, 0.905, 44.35, 10); sphere(0.022, [M.plant, M.red, M.gold][i], 11.6 + i * 0.11, 0.83, 44.35); }); }
+  { box(1.2, 0.04, 0.2, M.metalDark, 12.6, 1.02, 38.45); box(1.5, 0.05, 0.6, steel, 12.6, 1.02, 38.5).position.y = 1.0; [0, 1, 2].forEach(i => { cyl(0.085, 0.085, 0.03, M.metalDark, 12.1 + i * 0.5, 1.02, 38.45, 12); cyl(0.085, 0.085, 0.02, M.metalDark, 12.1 + i * 0.5, 1.41, 38.45, 12); });
+    [0, 1, 2, 3].forEach(i => box(0.06, 0.02, 0.04, [M.red, yel, greenP, blueP][i], 12.2 + i * 0.12, 1.035, 38.72)); }
+  // Greenhouse — watering can, stacked pots, soil bags, a tool rack and seed trays.
+  { cyl(0.13, 0.13, 0.26, greenP, 18.6, 0.13, 45.4, 14); const spout = cyl(0.02, 0.03, 0.36, greenP, 18.86, 0.2, 45.4, 8); spout.rotation.z = -0.9; cyl(0.045, 0.02, 0.03, greenP, 19.01, 0.31, 45.4, 10).rotation.z = -0.9; torus(0.1, 0.014, P, greenP, 18.48, 0.16, 45.4, 0, 0, P / 2 + 0.2); torus(0.09, 0.012, P, greenP, 18.6, 0.26, 45.4);
+    [0, 1, 2, 3].forEach(i => cyl(0.14 - i * 0.004, 0.1, 0.16, M.pot, 23.2, 0.08 + i * 0.06, 45.5, 12)); [0, 1].forEach(i => { const bg = box(0.6, 0.16, 0.4, new THREE.MeshLambertMaterial({ color: i ? 0x8a6a44 : 0x6a5236 }), 26.2, 0.08 + i * 0.16, 45.4, 0.15 * i); }); plane(0.3, 0.2, new THREE.MeshBasicMaterial({ map: textTex(['SOIL'], 128, 84, '#f5f0e1', '#3a2c20', '#2f9e6b') }), 26.2, 0.33, 45.4).rotation.set(-P / 2, 0, 0.15);
+    box(1.6, 0.06, 0.03, M.woodDark, 24.6, 1.7, 45.96); [[24.0, 0.9], [24.5, 1.0], [25.0, 0.8]].forEach(([x, len], i) => { cyl(0.014, 0.014, len, M.wood, x, 1.68 - len / 2, 45.93, 6); if (i === 0) { box(0.16, 0.2, 0.02, steel, x, 1.68 - len - 0.08, 45.93); } else if (i === 1) { for (let k = -2; k <= 2; k++) box(0.012, 0.14, 0.012, steel, x + k * 0.03, 1.68 - len - 0.06, 45.93); box(0.15, 0.015, 0.015, steel, x, 1.68 - len, 45.93); } else { const tr = cyl(0.001, 0.07, 0.16, steel, x, 1.68 - len - 0.07, 45.93, 3); tr.rotation.x = P; tr.scale.z = 0.3; } });
+    [[16.6, 39.75], [27.4, 44.45]].forEach(([x, z]) => { box(0.5, 0.04, 0.3, black, x, 0.86, z); for (let i = 0; i < 8; i++) leaf(x - 0.17 + (i % 4) * 0.115, 0.88, z - 0.07 + Math.floor(i / 4) * 0.14, 0.07, i, 1.2); }); }
+  // Microscope lab — stools, beakers, a flask, a test-tube rack and a sink at the end of each bench.
+  { const gl = new THREE.MeshPhongMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.35, shininess: 120 });
+    [[32.6, 39.95], [43.4, 44.05]].forEach(([x, z], k) => { cyl(0.05, 0.05, 0.1, gl, x - 0.15, 0.89, z, 12); cyl(0.045, 0.045, 0.05, new THREE.MeshLambertMaterial({ color: k ? 0x7a5aa8 : 0x2f9e6b }), x - 0.15, 0.867, z, 10); cyl(0.02, 0.06, 0.1, gl, x + 0.1, 0.89, z, 12); cyl(0.02, 0.02, 0.05, gl, x + 0.1, 0.96, z, 8);
+      box(0.24, 0.02, 0.07, M.woodLight, x + 0.1, 0.9, z + (k ? -0.25 : 0.25)); [0, 1, 2, 3].forEach(i => cyl(0.012, 0.012, 0.11, i % 2 ? M.glowGreen : gl, x + 0.01 + i * 0.06, 0.92, z + (k ? -0.25 : 0.25), 6)); });
+    [[32.6, 44.05], [43.4, 39.95]].forEach(([x, z]) => { box(0.5, 0.02, 0.4, steel, x, 0.85, z); box(0.4, 0.006, 0.3, M.metalDark, x, 0.862, z); cyl(0.012, 0.012, 0.2, steel, x + (x < 38 ? -0.2 : 0.2), 0.95, z, 6); torus(0.06, 0.011, P, steel, x + (x < 38 ? -0.14 : 0.14), 1.05, z); });
+    [[34.0, 40.4], [34.0, 43.6], [42.0, 40.4], [42.0, 43.6]].forEach(([x, z]) => { cyl(0.16, 0.16, 0.04, black, x, 0.6, z, 16); cyl(0.02, 0.02, 0.56, steel, x, 0.3, z, 8); cyl(0.19, 0.2, 0.025, steel, x, 0.0125, z, 16); torus(0.13, 0.01, P * 2, steel, x, 0.22, z, P / 2); }); }
+}
 /* ---- Covered walkway ---- */
 {
   const planter = new THREE.MeshLambertMaterial({ color: 0x5a4636 });
@@ -3304,6 +3383,7 @@ const grateHit = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.4, 1.9), new THREE.
   const shelfM = M.metalDark; [[36, 81.6], [40, 81.6]].forEach(([x, z]) => { box(3, 2.0, 0.5, shelfM, x, 1.0, z); collide(x - 1.5, z - 0.3, x + 1.5, z + 0.3, 2); });
   for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xf2772e : 0xe8ecf2 })); b.position.set(35 + i * 1.1, 2.2, 81.5); scene.add(b); }
   for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 8), new THREE.MeshLambertMaterial({ color: 0xf2772e })); c.position.set(33.2 + i * 0.5, 0.21, 74.6); scene.add(c); }
+  for (let i = 0; i < 5; i++) { box(0.36, 0.025, 0.36, new THREE.MeshLambertMaterial({ color: 0xd2601e }), 33.2 + i * 0.5, 0.0125, 74.6); cyl(0.085, 0.115, 0.08, M.white, 33.2 + i * 0.5, 0.22, 74.6, 10); }
 }
 const safeBox = box(0.9, 1.1, 0.8, new THREE.MeshPhongMaterial({ color: 0x3a4458, shininess: 50 }), 43.4, 0.55, 78); collide(42.9, 77.5, 44, 78.5, 1.2);
 const safeGlow = glowSprite(0xf2a33a, 1.0, 0.5); safeGlow.position.set(42.8, 0.8, 78); scene.add(safeGlow);
