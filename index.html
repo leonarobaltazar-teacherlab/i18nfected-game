@@ -923,9 +923,9 @@ function updateLights(reselect) {
   if (reselect) {
     const cand = [];
     for (const v of vlights) { if (!v.visible || v.intensity < 0.02) continue; const d = Math.hypot(v.position.x - px, v.position.z - pz); if (d < (v.distance || 20) + 3) cand.push({ v, d }); }
-    cand.sort((a, b) => a.d - b.d); const top = cand.slice(0, lightPool.length).map(c => c.v);
+    cand.sort((a, b) => a.d - b.d); const top = cand.slice(0, lightPool.filter(L => L.visible).length).map(c => c.v);
     lightPool.forEach(L => { if (L.userData.src && !top.includes(L.userData.src)) L.userData.src = null; });
-    top.forEach(v => { if (!lightPool.some(L => L.userData.src === v)) { const f = lightPool.find(L => !L.userData.src); if (f) f.userData.src = v; } });
+    top.forEach(v => { if (!lightPool.some(L => L.userData.src === v)) { const f = lightPool.find(L => L.visible && !L.userData.src); if (f) f.userData.src = v; } });
   }
   lightPool.forEach(L => { const v = L.userData.src; if (!v) { L.intensity = 0; return; } L.position.copy(v.position); L.color.copy(v.color); L.intensity = v.intensity; L.distance = v.distance; L.decay = v.decay; });
 }
@@ -4683,7 +4683,7 @@ let lowS = 0, goodS = 0, resCeil = 9, quality = 'auto', showFps = false, fpsHold
 try { const q = localStorage.getItem('i18n:quality'); if (QUALITY[q]) quality = q; } catch (e) {}
 const maxRes = () => Math.max(0.4, Math.min(BASE_RES, Math.sqrt(QUALITY[quality].px / Math.max(1, view.clientWidth * view.clientHeight))));
 function setRes(r) { resScale = r; renderer.setPixelRatio(r); }
-function setLights(n) { lightPool.forEach((L, i) => { L.visible = i < n; }); }
+function setLights(n) { lightPool.forEach((L, i) => { L.visible = i < n; if (i >= n) L.userData.src = null; }); }
 function applyQuality() { resCeil = 9; lowS = goodS = 0; fpsHold = 0; fpsBefore = 0; setRes(maxRes()); setLights(QUALITY[quality].lights); dust.visible = quality !== 'baixa'; document.body.classList.toggle('lowq', quality === 'baixa'); }
 function setQuality(q) { quality = q; try { localStorage.setItem('i18n:quality', q); } catch (e) {} applyQuality(); }
 const qualitySelect = id => `<label for="${id}">Qualidade <select id="${id}" style="font:inherit;color:inherit;background:#0b1220;border:1px solid #ffffff44;border-radius:8px;padding:4px 8px">${Object.entries(QUALITY).map(([k, q]) => `<option value="${k}" ${k === quality ? 'selected' : ''}>${q.name}</option>`).join('')}</select></label>`;
