@@ -48,7 +48,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* HUD */
 .hud { position: absolute; pointer-events: none; }
-.panel { background: color-mix(in srgb, var(--navy) 82%, transparent); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(4px); }
+.panel { background: color-mix(in srgb, var(--navy) 88%, transparent); border: 1px solid var(--line); border-radius: 10px; }
 #hud-objective { top: calc(16px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); max-width: min(420px, calc(100% - 32px)); padding: 10px 14px; }
 #hud-objective .label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); }
 #hud-objective .text { margin-top: 2px; font-weight: 500; text-wrap: balance; }
@@ -80,6 +80,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 .word-link { border: 0; background: none; padding: 0; color: #1f5fd6; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 700; font-family: var(--ui); }
 .vignette { inset: 0; background: radial-gradient(ellipse at center, transparent 50%, #000a 100%); }
 #hurt { inset: 0; background: radial-gradient(ellipse at center, transparent 40%, color-mix(in srgb, var(--danger) 55%, transparent) 100%); opacity: 0; transition: opacity .3s; }
+.lowq .grain { display: none; }
 .grain { inset: 0; opacity: .06; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); mix-blend-mode: overlay; }
 
 /* Overlays and modals */
@@ -106,7 +107,7 @@ input.word.bad { border-color: var(--danger); background: #fbe9eb; }
 
 /* Title */
 #title.veil { background: linear-gradient(100deg, color-mix(in srgb, var(--night) 92%, transparent) 0%, color-mix(in srgb, var(--night) 70%, transparent) 55%, color-mix(in srgb, var(--night) 35%, transparent) 100%); }
-#title .sheet { width: min(900px, 100%); background: color-mix(in srgb, var(--navy) 88%, transparent); backdrop-filter: blur(6px); }
+#title .sheet { width: min(900px, 100%); background: color-mix(in srgb, var(--navy) 88%, transparent); }
 .brandline .lab { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
 .gametitle { font-size: clamp(34px, 6vw, 58px); font-weight: 700; line-height: .95; letter-spacing: -.02em; margin: 0; }
 .gametitle .neon { color: #39ff8e; text-shadow: 0 0 6px #39ff8ecc, 0 0 18px #39ff8e88, 0 0 36px #39ff8e55; }
@@ -1623,9 +1624,23 @@ function makeHuman(L) {
   for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(letterMats[i % letterMats.length]); sp.scale.set(0.16, 0.16, 1); sp.userData = { a: i / 8 * Math.PI * 2, r: 0.42 + (i % 3) * 0.06, y: (i % 4) * 0.12 - 0.15 }; letters.add(sp); }
   const aura = glowSprite(0x2ad4ff, 1.8, 0.18); aura.position.y = 1.1; root.add(aura);
   const hitbox = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.8, 8), new THREE.MeshBasicMaterial({ visible: false })); hitbox.position.y = 0.9; root.add(hitbox);
-  const allMats = [skinMat, shirtMat, sleeveMat, pantsMat, faceMat];
+  // Bake every joint (hips, legs, torso, head, arms) into ONE mesh with vertex colors: ~37 draw calls per person become ~9.
+  // skinMat keeps working as before: paintSkin() copies its color into the vertices whenever it changes.
+  const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: L.skirt ? THREE.DoubleSide : THREE.FrontSide }), skinRanges = [];
+  [hips, ...legs, torso, headG, ...arms].forEach(j => {
+    const parts = j.children.filter(o => o.isMesh && !o.material.map); if (!parts.length) return;
+    const hidden = parts.filter(o => !o.visible), geos = parts.filter(o => o.visible).map(o => { o.updateMatrix(); const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrix); return { g, m: o.material }; });
+    let n = 0; geos.forEach(e => n += e.g.attributes.position.count);
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let k = 0; const col = new THREE.BufferAttribute(C, 3);
+    geos.forEach(({ g, m }) => { const c = g.attributes.position.count; P.set(g.attributes.position.array, k * 3); N.set(g.attributes.normal.array, k * 3); for (let i = k; i < k + c; i++) { C[i * 3] = m.color.r; C[i * 3 + 1] = m.color.g; C[i * 3 + 2] = m.color.b; } if (m === skinMat) skinRanges.push([col, k, k + c]); k += c; g.dispose(); });
+    parts.concat(hidden).forEach(o => j.remove(o));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('color', col); j.add(new THREE.Mesh(geo, bodyMat));
+  });
+  let skinKey = -1;
+  const paintSkin = () => { const c = skinMat.color, key = c.r * 7 + c.g * 77 + c.b * 777; if (key === skinKey) return; skinKey = key; skinRanges.forEach(([a, i0, i1]) => { for (let i = i0; i < i1; i++) a.setXYZ(i, c.r, c.g, c.b); a.needsUpdate = true; }); };
+  const allMats = [bodyMat, shirtMat, bodyMat, bodyMat, faceMat];
   const setFace = mode => { faceMat.map = faces[mode]; faceMat.needsUpdate = true; };
-  return { root, hips, legs, arms, torso, headG, head, skinMat, shirtMat, faceMat, setFace, eyeGlow, letters, aura, hitbox, allMats };
+  return { root, hips, legs, arms, torso, headG, head, skinMat, shirtMat, faceMat, setFace, paintSkin, eyeGlow, letters, aura, hitbox, allMats };
 }
 
 class Character {
@@ -2481,10 +2496,11 @@ function openPause() {
   modal(`<h2>Pausa</h2>
     <p>O perigo fica parado enquanto o jogo está pausado.</p>
     <div class="opts"><label><input type="checkbox" id="opt-scare" ${prefs.reduceScares ? 'checked' : ''}> Reduzir sustos</label>
-    <label for="opt-vol">Volume <input type="range" id="opt-vol" min="0" max="1" step="0.05" value="${prefs.volume}"></label></div>
+    <label for="opt-vol">Volume <input type="range" id="opt-vol" min="0" max="1" step="0.05" value="${prefs.volume}"></label>${qualitySelect('opt-q')}<label><input type="checkbox" id="opt-fps" ${showFps ? 'checked' : ''}> Mostrar desempenho</label></div>
     <div class="row end"><button class="btn" id="p-menu">Menu principal</button><button class="btn" id="p-save">Salvar</button><button class="btn" id="p-map">Mapa</button><button class="btn" id="p-book">Caderno</button><button class="btn primary" data-close>Retomar</button></div>`);
   $('opt-scare').onchange = e => { prefs.reduceScares = e.target.checked; save(true); };
   $('opt-vol').oninput = e => { prefs.volume = +e.target.value; if (master) master.gain.value = prefs.volume; };
+  $('opt-q').onchange = e => setQuality(e.target.value); $('opt-fps').onchange = e => { showFps = e.target.checked; drawFps(); };
   $('p-save').onclick = () => save();
   $('p-book').onclick = () => openNotebook('words', openPause);
   $('p-map').onclick = () => openMap();
@@ -2529,7 +2545,7 @@ addEventListener('mousemove', e => {
   if (drag) drag.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
   lookBy(e.movementX, e.movementY);
 });
-addEventListener('resize', () => { renderer.setSize(view.clientWidth, view.clientHeight); camera.aspect = view.clientWidth / view.clientHeight; camera.updateProjectionMatrix(); });
+addEventListener('resize', () => { renderer.setSize(view.clientWidth, view.clientHeight); camera.aspect = view.clientWidth / view.clientHeight; camera.updateProjectionMatrix(); if (resScale > maxRes() || quality !== 'auto') setRes(maxRes()); });
 
 /* ---- Interaction raycast ---- */
 const ray = new THREE.Raycaster(); ray.far = 2.8;
@@ -4587,41 +4603,118 @@ addInteract(safeBox, 'Cofre do Coach', () => openSafe(), () => !S.flags.safeOpen
 addInteract(aidKit, 'Preparar cápsulas no kit do time', () => prepQuiz());
 
 /*__CH3_END__*/
-/* ------------------------------ STATIC MERGE ------------------------------ */
-// Bake every static, opaque, single-material mesh into one mesh per material: hundreds of draw calls become a few dozen.
+/* ------------------------------ VIS + STATIC MERGE ------------------------------ */
+// The school is split into zones (each room, each doorway and the outside). Static props are baked into one mesh per material PER ZONE,
+// and every frame only the zones that can be reached by a straight line of sight from the camera are drawn.
+const VIS = (() => {
+  const id = Array.from({ length: H }, () => new Int16Array(W).fill(-1)); let n = 1; // zone 0 = outside (z < 0)
+  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
+    const ch = MAP[z][x]; if (ch === '#' || id[z][x] >= 0) continue; const me = n++; id[z][x] = me; if (DOORS.includes(ch)) continue;
+    const room = roomOfCell(ch), q = [[x, z]];
+    while (q.length) { const [a, b] = q.pop(); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = a + dx, v = b + dz; if (u < 0 || v < 0 || u >= W || v >= H || id[v][u] >= 0) continue; const c = MAP[v][u]; if (c === '#' || DOORS.includes(c) || roomOfCell(c) !== room) continue; id[v][u] = me; q.push([u, v]); } }
+  }
+  const seen = new Uint8Array(n), cellSeen = new Uint8Array(W * H), zoneAt = (x, z) => { if (z < 0) return 0; const c = Math.floor(x / T), r = Math.floor(z / T); return c < 0 || r < 0 || c >= W || r >= H ? -1 : id[r][c]; };
+  // Zones touched by a bounding box grown by m metres; null = always draw (huge or unplaceable things).
+  const ofBox = (b, m) => { if (b.min.y > WH - 0.15 && b.max.y > WH + 0.6) return null; const out = new Set(); if (b.min.z - m < 0) out.add(0); for (let r = Math.max(0, Math.floor((b.min.z - m) / T)); r <= Math.min(H - 1, Math.floor((b.max.z + m) / T)); r++) for (let c = Math.max(0, Math.floor((b.min.x - m) / T)); c <= Math.min(W - 1, Math.floor((b.max.x + m) / T)); c++) if (id[r][c] >= 0) out.add(id[r][c]); return !out.size || out.size > 8 ? null : [...out].sort((p, q) => p - q); };
+  const SOLID = 'XYMCTDJI', closed = ch => SOLID.includes(ch) && doorMeshes[ch] && doorMeshes[ch].open < 0.005;
+  function look(px, pz) {
+    seen.fill(0); cellSeen.fill(0); const c0 = Math.floor(px / T), r0 = Math.floor(pz / T);
+    if (pz < 0 || zoneAt(px, pz) < 0) { seen[0] = 1; [[7, 7], [30, 7], [16, 4]].forEach(p => { const v = zoneAt(...p); if (v > 0) seen[v] = 1; }); // rooms with windows to the street
+      if (pz >= 0) seen.fill(1); cellSeen.fill(pz >= 0 ? 1 : 0); return; }
+    const N = 540; for (let k = 0; k < N; k++) {
+      const a = k / N * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, tx = Math.abs(T / dx), tz = Math.abs(T / dz);
+      let c = c0, r = r0, mx = (dx > 0 ? (c + 1) * T - px : px - c * T) / Math.abs(dx), mz = (dz > 0 ? (r + 1) * T - pz : pz - r * T) / Math.abs(dz);
+      for (;;) { if (c < 0 || r < 0 || c >= W || r >= H) break; const zid = id[r][c]; if (zid < 0) break; seen[zid] = 1; cellSeen[r * W + c] = 1; if (closed(MAP[r][c]) && !(c === c0 && r === r0)) break; if (Math.min(mx, mz) > 60) break; if (mx < mz) { mx += tx; c += sx; } else { mz += tz; r += sz; } }
+    }
+    if (seen[zoneAt(7, 7)]) seen[0] = 1; // the entrance hall has the way out
+  }
+  const cellNear = (x, z) => { if (z < 0) return !!seen[0]; const c = Math.floor(x / T), r = Math.floor(z / T); for (let v = r - 1; v <= r + 1; v++) for (let u = c - 1; u <= c + 1; u++) if (u >= 0 && v >= 0 && u < W && v < H && cellSeen[v * W + u]) return true; return false; };
+  return { seen, look, ofBox, cellNear, hit: zs => { for (const z of zs) if (seen[z]) return true; return false; }, off: false };
+})();
+const zoneStatic = [], zoneProps = [];
 (function mergeStatic() {
   scene.updateMatrixWorld(true);
-  const keep = new Set(interactables), groups = new Map(), victims = [];
-  const dyn = new Set([camera, c3dyn, ...cabinParts, slingProp, sealedLeak, lanternProp, compartment, compartmentLed, pencilCase, pencilHit, globe, ...infected.map(n => n.mesh), ...Object.values(doorMeshes).map(d => d.g)]);
+  const keep = new Set(interactables), groups = new Map(), victims = [], bb = new THREE.Box3();
+  // Anything that moves, hides or animates by itself must stay out of the bake.
+  const dyn = new Set([camera, c3dyn, ...cabinParts, slingProp, sealedLeak, lanternProp, compartment, compartmentLed, pencilCase, pencilHit, globe, daviPack, C4.drawer, C4.hatch, C4.cabDoor, ...C4.spin, ...(stallDoor ? [stallDoor.m] : []), ...infected.map(n => n.mesh), ...Object.values(doorMeshes).map(d => d.g)]);
   scene.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || keep.has(o) || Array.isArray(o.material) || o.material.transparent) return;
     for (let p = o; p; p = p.parent) if (dyn.has(p)) return;
     victims.push(o);
   });
-  victims.forEach(o => { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); g.applyMatrix4(o.matrixWorld); if (!g.attributes.uv) return; (groups.get(o.material) || groups.set(o.material, []).get(o.material)).push(g); o.parent.remove(o); });
-  groups.forEach((geos, mat) => {
+  victims.forEach(o => {
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); if (!g.attributes.uv) return; g.applyMatrix4(o.matrixWorld); g.computeBoundingBox(); bb.copy(g.boundingBox);
+    const zs = VIS.ofBox(bb, 0.3) || VIS.ofBox(bb, 1.3), key = o.material.uuid + '|' + (zs ? zs.join() : '*');
+    (groups.get(key) || groups.set(key, { mat: o.material, zs, geos: [] }).get(key)).geos.push(g); o.parent.remove(o);
+  });
+  groups.forEach(({ mat, zs, geos }) => {
     let n = 0; geos.forEach(g => n += g.attributes.position.count);
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let o3 = 0, o2 = 0;
     geos.forEach(g => { P.set(g.attributes.position.array, o3); N.set(g.attributes.normal.array, o3); U.set(g.attributes.uv.array, o2); o3 += g.attributes.position.count * 3; o2 += g.attributes.position.count * 2; g.dispose(); });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
-    scene.add(new THREE.Mesh(geo, mat));
+    const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; scene.add(m); if (zs) zoneStatic.push({ m, zs });
   });
+  // Empty groups left behind by the bake.
+  const empty = []; scene.traverse(o => { if (o.type === 'Group' && !o.children.length && !dyn.has(o)) { for (let p = o; p; p = p.parent) if (dyn.has(p)) return; empty.push(o); } }); empty.forEach(o => o.parent && o.parent.remove(o));
+  // Click targets are invisible: raycasting still works, but the GPU no longer draws them.
+  interactables.forEach(m => { if (m.material && m.material.colorWrite === false) m.material.visible = false; });
+  // Everything else that stays in one place: hidden only while drawing, so game code can keep using .visible.
+  const people = new Set(infected.map(n => n.mesh)), baked = new Set(zoneStatic.map(e => e.m)), slabs = new Set(Object.values(doorMeshes).map(d => d.g));
+  scene.children.forEach(o => { if (o === camera || o === c3dyn || o.isLight || o.isPoints || people.has(o) || baked.has(o)) return; bb.setFromObject(o); if (o.isInstancedMesh) { bb.makeEmpty(); o.geometry.computeBoundingBox(); const im = new THREE.Matrix4(), ib = new THREE.Box3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); bb.union(ib.copy(o.geometry.boundingBox).applyMatrix4(im.premultiply(o.matrixWorld))); } } if (o.isSprite) { bb.min.copy(o.position).addScalar(-o.scale.x / 2); bb.max.copy(o.position).addScalar(o.scale.x / 2); } if (bb.isEmpty()) return; const zs = VIS.ofBox(bb, slabs.has(o) ? 2 : 0.9); if (zs) zoneProps.push({ m: o, zs, p: o.position.clone() }); });
+  infected.forEach(n => { const root = n.mesh, up = root.updateMatrixWorld; root.updateMatrixWorld = function (force) { if (!this.skipped) up.call(this, force); }; });
 })();
+const _hidden = [];
+function renderScene() {
+  const c = camera.position;
+  if (VIS.off) { zoneStatic.forEach(e => { e.m.visible = true; }); infected.forEach(n => n.h.paintSkin()); return renderer.render(scene, camera); }
+  VIS.look(c.x, c.z);
+  for (const e of zoneStatic) e.m.visible = VIS.hit(e.zs);
+  for (const e of zoneProps) if (e.m.visible && !VIS.hit(e.zs) && e.p.distanceToSquared(e.m.position) < 0.25) { e.m.visible = false; _hidden.push(e.m); }
+  const far = camera.far + 2;
+  for (const n of infected) { const m = n.mesh; if (!m.visible) { m.skipped = true; continue; } if (Math.hypot(m.position.x - c.x, m.position.z - c.z) > far || !VIS.cellNear(m.position.x, m.position.z)) { m.visible = false; m.skipped = true; _hidden.push(m); } else { m.skipped = false; n.h.paintSkin(); } }
+  renderer.render(scene, camera);
+  for (const m of _hidden) m.visible = true; _hidden.length = 0;
+}
+
+/* ------------------------------ QUALITY ------------------------------ */
+// Automática adapts by itself. The others fix a ceiling of pixels and of real lights.
+const QUALITY = { auto: { name: 'Automática', px: 1600 * 900, lights: 4 }, alta: { name: 'Alta', px: 1920 * 1080, lights: 4 }, media: { name: 'Média', px: 1280 * 720, lights: 3 }, baixa: { name: 'Baixa', px: 854 * 480, lights: 2 } };
+let lowS = 0, goodS = 0, resCeil = 9, quality = 'auto', showFps = false, fpsHold = 0, fpsBefore = 0;
+try { const q = localStorage.getItem('i18n:quality'); if (QUALITY[q]) quality = q; } catch (e) {}
+const maxRes = () => Math.max(0.4, Math.min(BASE_RES, Math.sqrt(QUALITY[quality].px / Math.max(1, view.clientWidth * view.clientHeight))));
+function setRes(r) { resScale = r; renderer.setPixelRatio(r); }
+function setLights(n) { lightPool.forEach((L, i) => { L.visible = i < n; }); }
+function applyQuality() { resCeil = 9; lowS = goodS = 0; fpsHold = 0; fpsBefore = 0; setRes(maxRes()); setLights(QUALITY[quality].lights); dust.visible = quality !== 'baixa'; document.body.classList.toggle('lowq', quality === 'baixa'); }
+function setQuality(q) { quality = q; try { localStorage.setItem('i18n:quality', q); } catch (e) {} applyQuality(); }
+const qualitySelect = id => `<label for="${id}">Qualidade <select id="${id}" style="font:inherit;color:inherit;background:#0b1220;border:1px solid #ffffff44;border-radius:8px;padding:4px 8px">${Object.entries(QUALITY).map(([k, q]) => `<option value="${k}" ${k === quality ? 'selected' : ''}>${q.name}</option>`).join('')}</select></label>`;
+// Automática, once per second: lower the resolution when slow, and undo it when it did not help (then the limit is the processor, not the GPU).
+function adaptQuality() {
+  if (quality !== 'auto') return; if (fpsHold > 0) { fpsHold--; return; }
+  if (fpsBefore) { const helped = fps > fpsBefore * 1.08; if (!helped && resScale < resCeil) { setRes(resCeil); fpsHold = 25; } fpsBefore = 0; lowS = 0; return; }
+  const top = maxRes();
+  if (fps < 45) { lowS++; goodS = 0; if (lowS >= 2) { lowS = 0; if (resScale > 0.52) { fpsBefore = fps; resCeil = resScale; setRes(Math.max(0.5, resScale - 0.18)); } else if (fps < 30 && lightPool[2].visible) setLights(2); } }
+  else if (fps > 57) { goodS++; lowS = 0; if (goodS >= 8 && resScale < Math.min(top, resCeil - 0.01)) { goodS = 0; setRes(Math.min(top, resCeil, resScale + 0.08)); } }
+  else lowS = goodS = 0;
+}
+let gpuName = '';
+function drawFps() {
+  let el = $('fpsbox'); if (!showFps) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'fpsbox'; el.style.cssText = 'position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:60;font:600 12px var(--mono,monospace);color:#9ff5dc;background:#04070fd9;padding:5px 10px;border-radius:8px;pointer-events:none;text-align:center'; view.parentElement.appendChild(el); }
+  if (!gpuName) { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); gpuName = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { gpuName = '?'; } }
+  const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); el.textContent = `${fps} fps · ${renderer.info.render.calls} peças · ${sz.x}×${sz.y} · ${gpuName}`;
+}
 
 /* ------------------------------ LOOP ------------------------------ */
+applyQuality();
 const clock = new THREE.Clock();
-let lowS = 0, goodS = 0, resCeil = 9, fpsAcc = 0, fpsFrames = 0, fps = 0, frame = 0, lastStep = 0, heartT = 0, detT = 1;
+let fpsAcc = 0, fpsFrames = 0, fps = 0, frame = 0, lastStep = 0, heartT = 0, detT = 1;
 const mmCtx = $('minimap').getContext('2d');
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime; frame++;
   const now = performance.now(); fpsFrames++; if (!fpsAcc) fpsAcc = now;
   if (now - fpsAcc > 1000) { fps = Math.round(fpsFrames * 1000 / (now - fpsAcc)); fpsAcc = now; fpsFrames = 0;
-    // Dynamic resolution: drops fast when slow, rises back slowly and never above the level that failed.
-    if (!document.hidden && !paused && !titleOpen) {
-      if (fps < 30) { lowS++; goodS = 0; if (lowS >= 2 && resScale > 0.5) { resCeil = resScale; resScale = Math.max(0.5, resScale - 0.15); renderer.setPixelRatio(resScale); lowS = 0; } }
-      else if (fps > 57) { goodS++; lowS = 0; if (goodS >= 6 && resScale < Math.min(BASE_RES, resCeil - 0.01)) { resScale = Math.min(BASE_RES, resCeil, resScale + 0.1); renderer.setPixelRatio(resScale); goodS = 0; } }
-      else { lowS = 0; goodS = 0; } } }
+    drawFps(); if (!document.hidden && !paused && !titleOpen) adaptQuality(); }
   const playing = !paused && !titleOpen;
   let moving = false, run = false;
   if (playing) {
@@ -4688,9 +4781,9 @@ function tick() {
   const dp = dust.geometry.attributes.position; for (let i = 0; i < dp.count; i++) { let x = dp.getX(i) + Math.sin(t * 0.3 + i) * 0.002, y = dp.getY(i) + 0.002, z = dp.getZ(i); if (y > WH) y = 0; dp.setXYZ(i, x, y, z); } dp.needsUpdate = true;
   dust.position.set(Math.round(camera.position.x / 10) * 10, 0, Math.round(camera.position.z / 10) * 10);
   if (playing) updateFocus(); updateBubble();
-  if (!titleOpen && frame % 3 === 0) drawMap(mmCtx, 480, 320, false);
+  if (!titleOpen && frame % 6 === 0) drawMap(mmCtx, 480, 320, false);
   updateLights(frame % 6 === 0);
-  renderer.render(scene, camera);
+  renderScene();
 }
 
 /* ------------------------------ TITLE / START ------------------------------ */
@@ -4707,7 +4800,7 @@ function showTitle() {
     <div class="campaign">The Antidote Protocol</div>
     <p style="max-width:62ch;color:var(--muted)">Hoje é a Mostra Bilíngue, e o laboratório vai apresentar a fórmula da fluência, I18N. Você está atrasado. Quando chega ao portão, algo dá muito errado. Investigue, entenda as pistas e prepare o antídoto para recuperar cada pessoa.</p>
     <div><div class="eyebrow" style="margin-bottom:8px">Inglês do jogo</div><div class="diffs" role="radiogroup" aria-label="Dificuldade do inglês">${cards}</div></div>
-    <div class="opts"><label><input type="checkbox" id="t-scare" ${prefs.reduceScares ? 'checked' : ''}> Reduzir sustos</label><label for="t-vol">Volume <input type="range" id="t-vol" min="0" max="1" step="0.05" value="${prefs.volume}"></label></div>
+    <div class="opts"><label><input type="checkbox" id="t-scare" ${prefs.reduceScares ? 'checked' : ''}> Reduzir sustos</label><label for="t-vol">Volume <input type="range" id="t-vol" min="0" max="1" step="0.05" value="${prefs.volume}"></label>${qualitySelect('t-q')}</div>
     <div class="controls"><span><kbd>WASD</kbd> mover</span><span><kbd>Mouse</kbd> olhar</span><span><kbd>E</kbd> interagir</span><span><kbd>Shift</kbd> correr</span><span><kbd>Clique</kbd> lançar cápsula</span><span><kbd>N</kbd> caderno</span><span><kbd>M</kbd> mapa</span><span><kbd>Esc</kbd> pausa</span><span><kbd>Setas</kbd> girar</span></div>
     <p id="mobile-note">Este jogo foi feito para computador com teclado e mouse.</p>
     <div class="row end">${c2btns}${sv ? '<button class="btn" id="t-new">Novo jogo</button><button class="btn primary" id="t-cont">Continuar</button>' : '<button class="btn primary" id="t-new">Começar</button>'}</div>
@@ -4715,6 +4808,7 @@ function showTitle() {
   layer.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { DIFF = b.dataset.d; showTitle(); });
   $('t-scare').onchange = e => { prefs.reduceScares = e.target.checked; save(true); };
   $('t-vol').oninput = e => { prefs.volume = +e.target.value; };
+  $('t-q').onchange = e => setQuality(e.target.value);
   $('t-new').onclick = () => {
     const btn = $('t-new');
     // confirm() is blocked inside sandboxed iframes (silently returns false), so confirm in-page with a second click.
